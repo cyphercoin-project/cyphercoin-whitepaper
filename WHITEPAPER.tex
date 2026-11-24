@@ -1,46 +1,28 @@
-\documentclass[11pt,a4paper]{article}
+% IEEE two-column journal layout (IEEEtran). References use BibTeX with
+% IEEEtran.bst, so the build needs bibtex, not biber.
+\documentclass[journal,a4paper]{IEEEtran}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[margin=1in]{geometry}
+\usepackage{cite}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{microtype}
-\usepackage{parskip}
-\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
-\addbibresource{references.bib}
-\usepackage{hyperref}
-\hypersetup{
-    colorlinks=true,
-    linkcolor=black,
-    urlcolor=blue,
-    citecolor=black
-}
+% Long code identifiers in \texttt may break after an underscore, so they
+% do not run into the margin of a narrow column.
+\usepackage[htt]{hyphenat}
+\usepackage[hidelinks]{hyperref}
 
-% Section heading typography: smaller space above/below for a cleaner look.
-\usepackage{titlesec}
-\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
-\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
-\titlespacing*{\section}{0pt}{1.6ex plus 0.6ex minus .2ex}{0.9ex plus .2ex}
-\titlespacing*{\subsection}{0pt}{1.2ex plus 0.5ex minus .2ex}{0.6ex plus .2ex}
-
-\title{CypherCoin: A Post-Quantum, Privacy-Preserving\\ Layer 1 Blockchain}
-\author{Thomas Heim}
-\date{April 2026}
+\title{CypherCoin: A Post-Quantum, Privacy-Preserving\\ Layer~1 Blockchain}
+\author{Thomas~Heim%
+\thanks{Version of April 2026.}}
+\markboth{CypherCoin Whitepaper, April 2026}{Heim: CypherCoin}
 
 \begin{document}
 \maketitle
 
-\begin{center}
-\itshape
-``2026 has arrived. Privacy is not a crime. The digital panopticon is.\\
-CypherCoin is quantum-proof money for those who refuse to be surveilled.''\\[0.3em]
-\upshape\small (Genesis block of CypherCoin, 2026.)
-\end{center}
-
 \begin{abstract}
-\noindent
 CypherCoin is a Layer~1 blockchain built on a single premise: financial
 privacy and cryptographic security must outlast the arrival of
 practical quantum computers. Every signature in the protocol uses
@@ -60,10 +42,22 @@ operator-level privacy. This paper describes the design of each layer
 and compares CypherCoin to Bitcoin, Monero, and Zcash.
 \end{abstract}
 
+\begin{IEEEkeywords}
+Blockchain, post-quantum cryptography, ML-DSA, zero-knowledge proofs,
+STARK, privacy, proof-of-work.
+\end{IEEEkeywords}
+
+\begin{center}
+\small\itshape
+``2026 has arrived. Privacy is not a crime. The digital panopticon is.
+CypherCoin is quantum-proof money for those who refuse to be surveilled.''\\[0.3em]
+\upshape (Genesis block of CypherCoin, 2026.)
+\end{center}
+
 \section{Introduction}
 \label{sec:intro}
 
-Two problems shape the design of CypherCoin.
+\IEEEPARstart{T}{wo} problems shape the design of CypherCoin.
 
 \textbf{The quantum signature problem:} Every large public blockchain
 today authorizes transactions with elliptic-curve signatures: ECDSA in
@@ -199,18 +193,21 @@ resistance of $2^{80}$ classical and, under the Brassard--H\o{}yer--Tapp
 quantum collision algorithm \cite{bht}, approximately $2^{53}$
 quantum. For a chain whose stated security level is $\geq$128-bit
 post-quantum, a 160-bit truncated address is the weakest link in the
-entire stack:
+entire stack (Table~\ref{tab:addr}).
 
-\begin{center}
+\begin{table}[!t]
+\caption{Address Collision Resistance}
+\label{tab:addr}
+\centering
 \begin{tabular}{lll}
 \toprule
-Hash width & Classical collision & Quantum collision (BHT) \\
+Hash width & Classical & Quantum (BHT) \\
 \midrule
 160~bits (Bitcoin-style) & $2^{80}$ & $2^{53}$ \\
 256~bits (CypherCoin) & $2^{128}$ & $2^{85}$ \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 
 A practical quantum adversary running BHT on a 160-bit address could,
 with $\approx 2^{53}$ work, find two distinct public keys that hash to
@@ -308,11 +305,11 @@ S = R_0 \cdot H \cdot \sum_{k=0}^{\infty} \frac{1}{2^k} = 2 R_0 H
 
 solving for the initial per-block reward:
 
-\[
+\begin{align*}
 R_0 = \frac{S}{2H}
-    = \frac{27{,}000{,}000}{2 \cdot 63{,}000{,}000}
-    = 0.21428571\ldots\ \text{CYPH}.
-\]
+    &= \frac{27{,}000{,}000}{2 \cdot 63{,}000{,}000} \\
+    &= 0.21428571\ldots\ \text{CYPH}.
+\end{align*}
 
 The reward is stored in base units ($1$~CYPH $= 10^9$~base units) as
 $R_0 = 214{,}285{,}714$ (\texttt{INITIAL\_REWARD} in
@@ -356,11 +353,11 @@ this statement plus the network parameters.
 
 A transparent transaction commits to the tuple
 
-\[
+\begin{multline*}
 \sigma_{\text{in}} = (\mathsf{chain\_id}, \mathsf{sender},
-\mathsf{receiver}, \mathsf{amount}, \mathsf{max\_fee},
-\mathsf{max\_priority}, \mathsf{timestamp})
-\]
+\mathsf{receiver}, \mathsf{amount}, \\
+\mathsf{max\_fee}, \mathsf{max\_priority}, \mathsf{timestamp})
+\end{multline*}
 
 signed by the sender under ML-DSA-87. The transaction ID is
 $\texttt{Blake3}(\sigma_{\text{in}})$. The transparent format is a
@@ -488,8 +485,9 @@ allocation to prevent memory-exhaustion DoS.
 \subsection{Handshake}
 
 The first message over a new connection is a \texttt{Handshake}
-carrying $(peer\_id, block\_height, version, chain\_id,
-genesis\_hash, protocol\_version, services)$. The receiver verifies
+carrying ($\mathsf{peer\_id}$, $\mathsf{block\_height}$,
+$\mathsf{version}$, $\mathsf{chain\_id}$, $\mathsf{genesis\_hash}$,
+$\mathsf{protocol\_version}$, $\mathsf{services}$). The receiver verifies
 all three of:
 
 \begin{itemize}
@@ -554,8 +552,12 @@ trusted setup), and, uniquely in this trio, full post-quantum
 signatures. The tradeoff is proof size ($\approx 100$~KB STARKs vs
 $\approx 200$-byte SNARKs) and the smaller anonymity set that
 opt-in privacy produces vs Monero's mandatory privacy.
+Table~\ref{tab:comparison} summarizes the differences.
 
-\begin{center}
+\begin{table*}[!t]
+\caption{Comparison with Monero and Zcash}
+\label{tab:comparison}
+\centering
 \begin{tabular}{llll}
 \toprule
 Property & Monero & Zcash & CypherCoin \\
@@ -569,7 +571,7 @@ PQ-safe ZK & no & partial (Halo2) & \textbf{yes} \\
 Fee burning & no & no & no \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table*}
 
 \section{Security Model}
 \label{sec:security}
@@ -639,6 +641,7 @@ cryptography over programmability — a niche today served either by
 chains whose cryptography will eventually be broken by quantum
 adversaries, or not served at all.
 
-\printbibliography
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
 \end{document}

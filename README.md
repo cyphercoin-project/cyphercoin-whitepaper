@@ -6,7 +6,10 @@ release asset of this repository.
 
 ## Build
 
-Needs a TeX distribution with `pdflatex`, `biber` and `latexmk`.
+The paper uses the IEEE two-column journal layout (`IEEEtran`) with BibTeX
+and `IEEEtran.bst` for references. It needs a TeX distribution with
+`pdflatex`, `bibtex`, `latexmk` and the `IEEEtran`, `cite` and `hyphenat`
+packages (all in TeX Live).
 
 ```sh
 latexmk WHITEPAPER        # build WHITEPAPER.pdf
