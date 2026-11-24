@@ -1,0 +1,644 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{references.bib}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+
+% Section heading typography: smaller space above/below for a cleaner look.
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus 0.6ex minus .2ex}{0.9ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus 0.5ex minus .2ex}{0.6ex plus .2ex}
+
+\title{CypherCoin: A Post-Quantum, Privacy-Preserving\\ Layer 1 Blockchain}
+\author{Thomas Heim}
+\date{April 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\itshape
+``2026 has arrived. Privacy is not a crime. The digital panopticon is.\\
+CypherCoin is quantum-proof money for those who refuse to be surveilled.''\\[0.3em]
+\upshape\small (Genesis block of CypherCoin, 2026.)
+\end{center}
+
+\begin{abstract}
+\noindent
+CypherCoin is a Layer~1 blockchain built on a single premise: financial
+privacy and cryptographic security must outlast the arrival of
+practical quantum computers. Every signature in the protocol uses
+ML-DSA-87, the post-quantum signature scheme standardized by NIST in
+FIPS-204. Addresses are Bech32m-encoded and commit to the full
+256-bit Blake3 hash of the signing key, so the address layer offers
+the same quantum-security level as the signature scheme. Users send
+transparent transactions by default or opt into shielded transactions
+whose amounts, senders, and receivers are hidden by zero-knowledge
+STARK proofs that require no trusted setup. Consensus is Blake3
+proof-of-work with a two-second target block time and per-block LWMA
+difficulty adjustment. Emission follows a geometric halving schedule
+capped at 27~million CYPH, issued entirely through mining with no
+premine or reserved allocation; all fees go to miners, and none are
+burned. Nodes may optionally bootstrap over Tor hidden services for
+operator-level privacy. This paper describes the design of each layer
+and compares CypherCoin to Bitcoin, Monero, and Zcash.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Two problems shape the design of CypherCoin.
+
+\textbf{The quantum signature problem:} Every large public blockchain
+today authorizes transactions with elliptic-curve signatures: ECDSA in
+Bitcoin \cite{nakamoto2008}, Ed25519 in Monero and most proof-of-stake
+chains, Schnorr in Bitcoin's Taproot, and similar schemes in Zcash.
+Shor's algorithm \cite{shor}, when run on a sufficiently large quantum
+computer, recovers the private key from a public key in polynomial
+time, breaking all of these. Address reuse or any situation in which
+a public key is revealed on-chain (e.g., after spending from a P2PK or
+exposed P2PKH output) therefore exposes funds to a future quantum
+adversary. Migrating a live chain to post-quantum signatures requires
+a coordinated hard fork, and any residual classical dependency (for
+backward compatibility) becomes the attacker's entry point once quantum
+hardware matures.
+
+\textbf{The privacy problem:} Most public ledgers are transparent by
+default: every balance, every transaction, and every contract call is
+visible and permanent. This is unacceptable for payroll, salaries,
+commercial counterparty relationships, political donations, and many
+routine commercial uses. Privacy-oriented chains (Monero
+\cite{monero}, Zcash \cite{zcash}) address this but introduce their
+own tradeoffs that we discuss in Section~\ref{sec:comparison}.
+
+CypherCoin addresses these simultaneously: (1) pure post-quantum
+signatures throughout, and (2) optional shielded transactions using
+transparent STARK proofs. The remainder of this paper describes the
+design in detail. Section~\ref{sec:goals} states the design
+principles. Section~\ref{sec:crypto} covers the cryptographic
+foundation. Section~\ref{sec:consensus} describes consensus and
+monetary policy. Section~\ref{sec:tx} details the transaction model
+including shielded transactions. Section~\ref{sec:fees} describes the
+fee market. Section~\ref{sec:p2p} specifies the P2P network.
+Section~\ref{sec:comparison} compares CypherCoin to Bitcoin, Monero,
+and Zcash. Section~\ref{sec:security} summarizes the security model.
+
+\section{Design Principles}
+\label{sec:goals}
+
+The protocol is deliberately conservative: we prefer mature primitives
+with well-understood security to novel ones, even when the novel
+alternative has better performance. The principles below are listed
+in the order they were applied during design.
+
+\begin{enumerate}
+    \item \textbf{Quantum resistance at every layer:} Signatures,
+    address hash, proof-of-work hash, transaction IDs, and Merkle
+    roots must all satisfy $\geq$128-bit post-quantum security.
+    Nothing in the protocol may require a classical primitive.
+    \item \textbf{No trusted setup:} Any construction that demands a
+    multi-party ceremony (e.g., Groth16 zk-SNARKs) is excluded; STARKs
+    provide the zero-knowledge layer for this reason.
+    \item \textbf{Fixed monetary policy:} Supply is capped at
+    $27{,}000{,}000$~CYPH with a deterministic halving emission,
+    issued entirely through proof-of-work mining from the genesis
+    block onward. No premine, developer allocation, or token sale;
+    no discretionary issuance; no governance path to inflate supply.
+    \item \textbf{Operator privacy:} Peer-to-peer traffic may
+    traverse Tor hidden services; the node operator's network-layer
+    identity is not required for protocol participation.
+    \item \textbf{Conservative engineering:} Hot paths use checked
+    arithmetic; long-lived secrets are zeroed on drop; transient
+    storage failures produce errors rather than panics.
+\end{enumerate}
+
+\section{Cryptographic Foundation}
+\label{sec:crypto}
+
+\subsection{Post-Quantum Signatures}
+\label{sec:sigs}
+
+All transaction authorization uses ML-DSA-87 (Module-Lattice-Based
+Digital Signature Algorithm, Parameter Set~87), standardized as NIST
+FIPS-204 \cite{fips204} and formerly known as Dilithium-5
+\cite{dilithium}. ML-DSA is a Fiat-Shamir construction over the
+Module-LWE and Module-SIS lattice problems, selected by NIST in 2022
+as the primary post-quantum signature standard after a multi-year
+open competition.
+
+\textbf{Parameter set and sizes:} CypherCoin uses Parameter Set~87
+(NIST Security Level~5, equivalent to brute-forcing a 256-bit AES
+key). Public keys are $2{,}592$~bytes; signatures are $4{,}627$~bytes.
+These are substantially larger than ECDSA (33 + 71 bytes) or Ed25519
+(32 + 64 bytes), but remain practical: a typical transparent
+transaction is approximately 5{,}827~bytes, well within the 10~MB
+wire-protocol cap.
+
+\textbf{Determinism from BIP39:} CypherCoin enables full wallet
+recovery from a 24-word BIP39 \cite{bip39} mnemonic. The reference
+implementation of ML-DSA in the \texttt{ml-dsa} crate draws key
+material from Rust's \texttt{getrandom} facade; we override this
+facade with a thread-local ChaCha20 CSPRNG seeded from the mnemonic
+so that the same seed always produces an identical keypair across
+platforms. This matches the user experience of Bitcoin-derived
+wallets (seed phrase restores balance and signing capability) while
+keeping ML-DSA key generation standards-compliant.
+
+\subsection{Hashing}
+
+Blake3 \cite{blake3} is used for every hash in the protocol: PoW,
+Merkle root, address hash, transaction ID, contract storage key
+derivation, and nullifier derivation. Blake3 is chosen over SHA-256
+for three reasons: (i) it is substantially faster on commodity
+hardware (roughly 5$\times$ on ARM and x86-64 with SIMD), lowering
+the threshold for independent mining; (ii) its tree-structured
+construction resists length-extension attacks without requiring HMAC
+constructions; and (iii) its 256-bit output is quantum-safe at the
+128-bit post-quantum preimage target under Grover's algorithm
+\cite{grover}.
+
+\subsection{Address Derivation}
+\label{sec:addr}
+
+A CypherCoin address is derived from an ML-DSA-87 public key
+$\mathsf{pk}$ as:
+
+\[
+\mathsf{addr} = \texttt{Bech32m}\bigl(\,
+    \mathsf{hrp},\;
+    [\,v\,] \,\|\, \texttt{Blake3}(\mathsf{pk})
+\,\bigr)
+\]
+
+where $\|$ denotes byte concatenation, $v = 0$ is a reserved 1-byte
+version prefix, and $\mathsf{hrp}$ is the Human-Readable Prefix:
+\texttt{cyph} for mainnet, \texttt{tcyph} for testnet, \texttt{dcyph}
+for devnet. Bech32m \cite{bip350} is the upgraded variant of Bech32
+\cite{bip173} used by Bitcoin Taproot; it fixes a known corner case in
+the Bech32 checksum constant.
+
+\textbf{Why 256 bits, not 160?} Bitcoin addresses truncate
+$\texttt{Hash160}(\mathsf{pk})$ to 20 bytes, giving collision
+resistance of $2^{80}$ classical and, under the Brassard--H\o{}yer--Tapp
+quantum collision algorithm \cite{bht}, approximately $2^{53}$
+quantum. For a chain whose stated security level is $\geq$128-bit
+post-quantum, a 160-bit truncated address is the weakest link in the
+entire stack:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Hash width & Classical collision & Quantum collision (BHT) \\
+\midrule
+160~bits (Bitcoin-style) & $2^{80}$ & $2^{53}$ \\
+256~bits (CypherCoin) & $2^{128}$ & $2^{85}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A practical quantum adversary running BHT on a 160-bit address could,
+with $\approx 2^{53}$ work, find two distinct public keys that hash to
+the same address and spend funds from either. CypherCoin commits the
+full 256-bit Blake3 output to the address, eliminating this attack
+class. The cost is modest: addresses grow from $\approx 34$ to
+$\approx 62$ characters, still comfortably within a QR-code-friendly
+length.
+
+\textbf{Cross-network rejection:} Because the HRP is structurally
+part of the Bech32m checksum polynomial, a testnet address cannot be
+parsed as a mainnet address: the checksum itself is a function of the
+HRP. Attempting to parse a \texttt{tcyph1q\ldots} string under the
+\texttt{cyph} HRP fails at the decoding layer with no ambiguity. This
+is stronger than the Base58Check approach, where a testnet P2PKH
+address beginning with \texttt{m} happens not to be a valid mainnet
+address only by convention.
+
+\textbf{Error detection:} Bech32m's underlying BCH error-correcting
+code provably detects every error affecting $\leq 4$ characters of
+the address. This eliminates the ``one character typo produced a
+valid-but-wrong address'' failure mode that regularly causes fund loss
+on Base58Check chains.
+
+\section{Consensus and Monetary Policy}
+\label{sec:consensus}
+
+\subsection{Proof of Work}
+\label{sec:pow}
+
+A block is valid if
+
+\[
+\texttt{Blake3}(\text{block header}) < \text{target}
+\]
+
+where $\text{target}$ is derived from the block's stored difficulty
+field (a compact-representation integer, following Bitcoin's
+convention). The target block time is 2~seconds
+(\texttt{TARGET\_BLOCK\_TIME}), producing approximately 43{,}200~blocks
+per day. A one-second target was considered and rejected: at
+sub-two-second intervals the best-connected miners win the
+propagation race disproportionately, concentrating hashrate; two
+seconds leaves ample margin for compact-block relay
+(Section~\ref{sec:p2p}) while still meaningfully increasing
+throughput over a ten-second baseline.
+
+We chose proof-of-work over proof-of-stake for three reasons. First,
+stake-based consensus requires a signature scheme, which makes the
+consensus layer itself quantum-vulnerable in a way that PoW is not.
+Second, Blake3's design (memory-hard variants notwithstanding) allows
+mining on commodity hardware, reducing the ASIC-centralization
+pressure that has historically concentrated Bitcoin hashrate among a
+few operators. Third, PoW avoids the subjectivity problems
+(long-range attacks, nothing-at-stake) that post-quantum PoS designs
+still struggle with.
+
+\subsection{Difficulty Adjustment (LWMA)}
+
+Difficulty is retargeted every block using a Linearly Weighted Moving
+Average algorithm \cite{lwma}. Over a window of $N$ recent blocks,
+the new difficulty $D_{\text{new}}$ is computed such that recent
+inter-block times $t_i$ weight linearly more than older ones:
+
+\[
+D_{\text{new}} = T_{\text{target}} \cdot
+    \frac{\sum_{i=1}^{N} i \cdot D_i}{\sum_{i=1}^{N} i \cdot t_i}
+\]
+
+where $D_i$ is the difficulty of block $i$ in the window and $t_i$ is
+its inter-block interval. Outlier timestamps (wildly future or past
+values) are clamped before entering the sum. Compared with Bitcoin's
+2016-block retarget, LWMA reacts within $\sim$30 blocks to hashrate
+shifts, preventing long stretches of fast or slow blocks when a
+large miner joins or leaves. LWMA is specifically designed to resist
+timestamp-manipulation attacks on small networks, where a single
+miner could otherwise grind past or future timestamps to game a slower
+retarget.
+
+\subsection{Emission and Halving}
+\label{sec:tokenomics}
+
+Total supply $S$ is fixed at $27{,}000{,}000$~CYPH. The entire supply
+is issued through proof-of-work mining from the genesis block onward:
+there is no premine, developer allocation, founder reward, or token
+sale of any kind, and the protocol defines no governance mechanism
+capable of altering this schedule. Emission halves every
+$H = 63{,}000{,}000$ blocks ($\approx$4 years at
+\texttt{TARGET\_BLOCK\_TIME}). Under the geometric halving schedule
+the total issuance converges to:
+
+\[
+S = R_0 \cdot H \cdot \sum_{k=0}^{\infty} \frac{1}{2^k} = 2 R_0 H
+\]
+
+solving for the initial per-block reward:
+
+\[
+R_0 = \frac{S}{2H}
+    = \frac{27{,}000{,}000}{2 \cdot 63{,}000{,}000}
+    = 0.21428571\ldots\ \text{CYPH}.
+\]
+
+The reward is stored in base units ($1$~CYPH $= 10^9$~base units) as
+$R_0 = 214{,}285{,}714$ (\texttt{INITIAL\_REWARD} in
+\texttt{src/blockchain.rs}). Subsequent halvings occur at heights
+$H$, $2H$, $3H$, \ldots, with the reward at block $h$ being
+$\lfloor R_0 / 2^{\lfloor h/H \rfloor} \rfloor$. There is no floor on
+the subsidy: once $\lfloor h/H \rfloor \geq 28$ (height $\geq 28H
+\approx 1.764$~billion blocks, $\approx$112~years after genesis at
+the two-second target), the reward reaches exactly zero and all
+further miner revenue comes from transaction fees. Because the
+unfloored geometric sum $2 R_0 H$ is exact, total issuance converges
+to precisely $27{,}000{,}000$~CYPH rather than asymptoting toward it
+with a residual per-block floor that would eventually push issuance
+past the cap.
+
+\textbf{All fees to miners:} Unlike Ethereum's EIP-1559
+\cite{eip1559}, CypherCoin does not burn any fee component. A fixed
+supply cap and a burning fee mechanism together produce unbounded
+long-run deflation, which we judge to be worse for monetary stability
+than paying the same fees directly to miners.
+
+\textbf{Genesis commitment:} The genesis block commits to a fixed UTF-8
+statement hashed into its foundational data:
+\begin{quote}
+\itshape
+``2026 has arrived. Privacy is not a crime. The digital panopticon is.
+CypherCoin is quantum-proof money for those who refuse to be
+surveilled.''
+\end{quote}
+This follows the convention set by the Bitcoin genesis block's
+newspaper reference \cite{nakamoto2008}, serving both as a
+tamper-evident timestamp of the chain's launch and as an explicit
+record of the project's motivation. The hardcoded genesis hash at
+each network's launch (mainnet, testnet, devnet) is derived from
+this statement plus the network parameters.
+
+\section{Transaction Layer}
+\label{sec:tx}
+
+\subsection{Transparent Transactions}
+
+A transparent transaction commits to the tuple
+
+\[
+\sigma_{\text{in}} = (\mathsf{chain\_id}, \mathsf{sender},
+\mathsf{receiver}, \mathsf{amount}, \mathsf{max\_fee},
+\mathsf{max\_priority}, \mathsf{timestamp})
+\]
+
+signed by the sender under ML-DSA-87. The transaction ID is
+$\texttt{Blake3}(\sigma_{\text{in}})$. The transparent format is a
+simple account-based model: sender and receiver are bech32m addresses,
+$\mathsf{amount}$ is a \texttt{u64} in base units, and the fee fields
+follow the EIP-1559-style convention described in
+Section~\ref{sec:fees}.
+
+\textbf{Replay protection:} Including $\mathsf{chain\_id}$ in the
+signing domain means the same signature is not valid on another
+network, even if every other field matches. Cross-chain replay is
+therefore structurally impossible rather than requiring ad-hoc per-tx
+checks. Within a single chain, the \texttt{tx\_id} itself is
+verified not to appear in prior blocks before the transaction is
+accepted, preventing same-chain replay.
+
+\textbf{Self-transfer rejection:} Transactions with
+$\mathsf{sender} = \mathsf{receiver}$ are rejected at validation
+time, except for the reserved \texttt{"shielded"} sentinel
+(Section~\ref{sec:privacy}). This prevents denial-of-service
+patterns where an attacker repeatedly sends to themselves to bloat
+the mempool without economic incentive.
+
+\subsection{Shielded Transactions}
+\label{sec:privacy}
+
+CypherCoin supports optional shielded transactions inspired by the
+Zcash note-and-nullifier model \cite{zcash} but using transparent
+STARK proofs \cite{starks} rather than zk-SNARKs. A shielded
+transaction consists of:
+
+\begin{itemize}
+    \item An \textbf{encrypted amount} and an \textbf{encrypted memo}
+    (ChaCha20-Poly1305 under a key derived from a
+    sender--receiver shared secret).
+    \item A \textbf{nullifier} $nf = \texttt{Blake3}(\text{sk}
+    \,\|\, \text{note\_commitment})$, revealed publicly and tracked
+    in a global nullifier set to prevent double-spends.
+    \item A \textbf{new note commitment} $cm =
+    \texttt{Blake3}(\text{amount} \,\|\, \text{receiver\_pk} \,\|\,
+    \text{randomness})$.
+    \item A \textbf{STARK proof} establishing the four properties
+    listed below.
+\end{itemize}
+
+The proof attests that:
+
+\begin{enumerate}
+    \item The sender knows the secret key corresponding to an
+    existing note commitment in the chain's commitment set.
+    \item The spent note's amount is at least the declared output
+    amount plus the fee.
+    \item The revealed nullifier is the correct deterministic
+    function of the spent note and the sender's key.
+    \item The new note commitment is well-formed.
+\end{enumerate}
+
+The proof hides the sender, the receiver, and the amount; fees remain
+public to preserve miner incentive alignment. Nullifier revelation
+prevents double-spends: spending the same note twice reveals the
+same $nf$, which the second block validator rejects.
+
+\textbf{Why STARKs over SNARKs?} Groth16-style zk-SNARKs
+\cite{groth16}, used in Zcash Sapling, require a trusted setup
+ceremony: a multi-party computation produces toxic waste that, if
+not destroyed, allows undetectable inflation of the shielded pool.
+STARKs \cite{starks} require no trusted setup: their security
+depends only on the collision resistance of the underlying hash
+function (Blake3 here). STARKs are also naturally post-quantum,
+whereas most SNARK constructions rely on elliptic-curve pairings
+that are not. The cost is proof size: STARK proofs are
+$\approx$100~KB versus SNARKs' $\approx$200~bytes, which we accept
+in exchange for no setup and no quantum dependency. The prover and
+verifier are built on Winterfell \cite{winterfell}.
+
+\section{Fee Market}
+\label{sec:fees}
+
+Each block maintains a dynamic base fee per byte, adjusted based on
+the parent block's transaction count relative to a target weight.
+Following the EIP-1559 \cite{eip1559} shape but without the burn:
+
+\[
+B_{\text{new}} = B_{\text{parent}} \cdot \left(
+    1 + \frac{\Delta}{D \cdot T}
+\right)
+\]
+
+where $B_{\text{parent}}$ is the parent block's base fee per byte,
+$\Delta$ is the parent's transaction count minus the target,
+$T$ is the target transactions per block
+(\texttt{BLOCK\_FULLNESS\_TARGET\_TXS} $= 1{,}600$, decoupled from the
+dynamic block-size ceiling described below so the fee market always
+targets the penalty-free capacity rather than the DoS backstop), and
+$D =$ \texttt{MAX\_BASE\_FEE\_CHANGE\_DENOMINATOR} $= 8$. The base
+fee moves by at most 12.5\% per block in either direction and is
+floored at \texttt{MIN\_BASE\_FEE\_PER\_BYTE} = 1 base unit. The
+initial base fee is \texttt{INITIAL\_BASE\_FEE\_PER\_BYTE} =
+$103{,}560$ base units/byte.
+
+Users specify $\mathsf{max\_fee}$ (an absolute cap) and
+$\mathsf{max\_priority}$ (a tip). The per-byte fee actually charged
+is $\min(\mathsf{max\_fee}, B_{\text{current}} +
+\mathsf{max\_priority})$, and the total fee is this per-byte rate
+times the transaction size in bytes.
+
+\textbf{Overflow safety:} Fee multiplication uses \texttt{checked\_mul}
+on the mempool accept path. An attacker-supplied
+$\mathsf{max\_fee} = 2^{64}-1$ produces an immediate rejection with a
+peer-reputation penalty, rather than panicking a debug build or
+silently wrapping in release.
+
+\section{P2P Network}
+\label{sec:p2p}
+
+\subsection{Wire Protocol}
+
+Nodes communicate over TCP using a simple framed protocol: a 4-byte
+network magic prefix (\texttt{CYPH} / \texttt{CYPT} / \texttt{CYPD}
+for mainnet/testnet/devnet), a 4-byte little-endian length, and a
+JSON-encoded payload. The maximum message size is 10~MB
+(\texttt{MAX\_MESSAGE\_SIZE}); larger frames are rejected before
+allocation to prevent memory-exhaustion DoS.
+
+\subsection{Handshake}
+
+The first message over a new connection is a \texttt{Handshake}
+carrying $(peer\_id, block\_height, version, chain\_id,
+genesis\_hash, protocol\_version, services)$. The receiver verifies
+all three of:
+
+\begin{itemize}
+    \item $\mathsf{chain\_id}$ matches the local network
+    (mainnet=1, testnet=2, devnet=1337).
+    \item $\mathsf{genesis\_hash}$ matches the hardcoded genesis for
+    the network.
+    \item $\mathsf{protocol\_version}$ is supported.
+\end{itemize}
+
+Any mismatch results in immediate disconnection. Networks are
+isolated at three independent levels (magic bytes, chain ID, and
+genesis hash), so an operator running the wrong binary or
+misconfiguring a peer cannot accidentally cross chains.
+
+\subsection{Tor Bootstrap}
+
+Hard-coded bootstrap seeds may be \texttt{.onion} Tor hidden-service
+addresses. When the node detects an \texttt{.onion} seed in its
+configured seed list, it automatically enables SOCKS5 tunneling
+through a local Tor daemon (default \texttt{127.0.0.1:9050}). Nodes
+that cannot reach any seed (e.g., no Tor daemon, or the operator's
+hidden service is down) start in solo-bootstrap mode with zero
+outbound peers, accepting inbound connections and mining blocks
+locally, so the chain can bootstrap from a single machine.
+
+\subsection{Gossip and DoS Protection}
+
+Transactions and blocks propagate by gossip. Each node maintains an
+LRU-bounded ``seen'' cache of transaction IDs and block hashes
+(evicting the oldest entry when the cap is exceeded) to prevent
+memory-exhaustion DoS. Per-peer rate limits bound both the number of
+messages per window and the total bytes per window. Message
+deduplication uses Blake3-keyed filters rather than the Bloom filters
+used by Bitcoin, for consistency with the rest of the hash stack.
+
+\section{Comparison with Existing Privacy Chains}
+\label{sec:comparison}
+
+The two dominant privacy-preserving L1s today are Monero
+\cite{monero} and Zcash \cite{zcash}. Both provide strong
+transaction privacy but differ from CypherCoin in important ways.
+
+\textbf{Monero} uses ring signatures (confidential sender), stealth
+addresses (confidential receiver), and RingCT with Bulletproofs
+(confidential amounts). Privacy is mandatory for every transaction,
+which maximizes the anonymity set but prevents selective disclosure
+(auditable transactions, regulatory reporting). Monero's signatures
+are Ed25519-based and therefore vulnerable to Shor's algorithm.
+
+\textbf{Zcash} uses zk-SNARKs to implement a Zcash-style note model.
+The original Sprout and Sapling pools required trusted-setup
+ceremonies; the newer Orchard pool \cite{halo2} avoids this using
+Halo2's recursive proof system. Zcash allows optional privacy (users
+choose transparent vs shielded), but the curve choice (Jubjub,
+Pallas/Vesta) is not post-quantum.
+
+\textbf{CypherCoin} combines lessons from both: optional privacy
+(like Zcash, allowing selective disclosure for compliance uses),
+with transparent STARK proofs (like the newest Halo2 approach, no
+trusted setup), and, uniquely in this trio, full post-quantum
+signatures. The tradeoff is proof size ($\approx 100$~KB STARKs vs
+$\approx 200$-byte SNARKs) and the smaller anonymity set that
+opt-in privacy produces vs Monero's mandatory privacy.
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Property & Monero & Zcash & CypherCoin \\
+\midrule
+Signature scheme & Ed25519 & Ed25519/Jubjub & ML-DSA-87 \\
+Post-quantum sigs & no & no & \textbf{yes} \\
+Privacy default & mandatory & opt-in & opt-in \\
+ZK scheme & Bulletproofs & SNARKs (Groth16/Halo2) & STARKs \\
+Trusted setup & no & historical (Sprout/Sapling) & no \\
+PQ-safe ZK & no & partial (Halo2) & \textbf{yes} \\
+Fee burning & no & no & no \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Security Model}
+\label{sec:security}
+
+We summarize the protocol's security assumptions and known mitigations.
+Each item below corresponds to a concrete implementation in the
+reference codebase.
+
+\textbf{Quantum adversary:} Against Shor's algorithm \cite{shor},
+ML-DSA-87 provides NIST Level~5 security ($\geq$128-bit post-quantum).
+Against Grover's algorithm \cite{grover}, Blake3 preimage resistance
+drops from $2^{256}$ to $2^{128}$, still well above the 128-bit
+target. Against BHT \cite{bht} collision, the 256-bit address hash
+degrades to $2^{85}$, matching the signature scheme's quantum
+security level so no address-level weak link is introduced.
+
+\textbf{Cross-chain replay:} Signed transaction data includes
+$\mathsf{chain\_id}$; the same signature cannot validate on another
+network. Same-chain replay is prevented by a persistent \texttt{tx\_id}
+index that rejects any transaction whose ID has previously appeared
+in the chain.
+
+\textbf{Mempool denial of service:} Fee computation on the
+mempool-accept path uses \texttt{checked\_mul}. An adversarial peer
+sending $\mathsf{max\_fee} = 2^{64}-1$ triggers an immediate
+rejection plus a peer-reputation penalty, rather than panicking a
+debug build or silently wrapping under release.
+
+\textbf{Clock skew:} All timestamp reads use a safe helper that
+returns \texttt{Duration::ZERO} and logs a warning on
+\texttt{SystemTime} error, rather than panicking. A node with a
+misconfigured clock remains online (its transactions may be rejected
+by other nodes for staleness, but the node itself stays up and
+syncs).
+
+\textbf{Storage corruption:} Hot-path storage reads (\texttt{add\_block},
+\texttt{send\_handshake}, \texttt{sync\_blockchain}) use the fallible
+\texttt{try\_get\_latest\_block()} accessor, which returns a
+\texttt{PersistenceError} on transient RocksDB failure. A brief I/O
+stall produces a handshake or sync error, not a node crash.
+
+\textbf{In-memory secret hygiene:} Long-lived secrets
+(\texttt{PqcKeyPair.secret\_key}, \texttt{Wallet.mnemonic\_phrase},
+and \texttt{Wallet.master\_seed}) are marked \texttt{ZeroizeOnDrop}
+(or have a manual \texttt{Drop} impl calling \texttt{zeroize()}),
+ensuring recoverable memory pages do not contain recoverable key
+material after the struct is dropped.
+
+\textbf{Address format:} The Bech32m BCH checksum detects all
+$\leq 4$-character typos and, because the HRP is structurally part
+of the checksum, cross-network addresses fail to decode rather than
+silently accepting as ``valid on the other chain''.
+
+\section{Conclusion}
+
+CypherCoin extends the Bitcoin proof-of-work model \cite{nakamoto2008}
+with four material substitutions aimed at a specific niche: a chain
+that remains secure and operational across the transition to quantum
+computing, without any post-hoc signature migration. The substitutions
+are ML-DSA-87 for ECDSA, full-hash Bech32m for truncated Base58Check,
+transparent STARK proofs for the privacy layer, and LWMA for the
+difficulty retarget. Combined with a non-burning fee market and a
+supply issued entirely through mining with no premine or reserved
+allocation, the resulting protocol targets a single use case well:
+private, post-quantum money for holders who value credible
+cryptography over programmability — a niche today served either by
+chains whose cryptography will eventually be broken by quantum
+adversaries, or not served at all.
+
+\printbibliography
+
+\end{document}

@@ -1,0 +1,15 @@
+# LaTeX build output: the PDF is published as a release asset, not tracked.
+*.pdf
+*.aux
+*.bbl
+*.bcf
+*.bcf-SAVE-ERROR
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+.DS_Store
