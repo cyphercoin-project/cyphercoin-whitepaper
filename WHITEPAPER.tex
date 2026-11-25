@@ -16,34 +16,27 @@
 
 \title{CypherCoin: A Post-Quantum, Privacy-Preserving\\ Layer~1 Blockchain}
 \author{Thomas~Heim%
-\thanks{Version of April 2026.}}
+\thanks{Version of November 2026.}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-CypherCoin is a Layer~1 blockchain built on a single premise: financial
-privacy and cryptographic security must outlast the arrival of
-practical quantum computers. Every signature in the protocol uses
-ML-DSA-87, the post-quantum signature scheme standardized by NIST in
-FIPS-204. Addresses are Bech32m-encoded and commit to the full
-256-bit Blake3 hash of the signing key, so the address layer offers
-the same quantum-security level as the signature scheme. Users send
-transparent transactions by default or opt into shielded transactions
-whose amounts, senders, and receivers are hidden by zero-knowledge
-STARK proofs that require no trusted setup. Consensus is Blake3
-proof-of-work with a two-second target block time and per-block LWMA
-difficulty adjustment. Emission follows a geometric halving schedule
-capped at 27~million CYPH, issued entirely through mining with no
-premine or reserved allocation; all fees go to miners, and none are
-burned. Nodes may optionally bootstrap over Tor hidden services for
-operator-level privacy. This paper describes the design of each layer
-and compares CypherCoin to Bitcoin, Monero, and Zcash.
+CypherCoin is a proof-of-work blockchain for private payments that stay
+secure after large quantum computers exist. Every signature uses
+ML-DSA-87, the NIST lattice standard, and every address commits to the
+full 256-bit BLAKE3 hash of its key. An optional shielded transaction
+hides its sender, receiver and amount behind one STARK proof with no
+trusted setup. The proof targets 128-bit quantum security, and
+ML-KEM-1024 seals the notes. Blocks follow every 30 seconds under RandomX,
+each with a 2~MB transparent lane and a 6~MB shielded lane that set
+separate base fees. Mining issues the whole supply of at most 27 million
+CYPH, with no premine, and miners receive every fee.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Blockchain, post-quantum cryptography, ML-DSA, zero-knowledge proofs,
-STARK, privacy, proof-of-work.
+Blockchain, post-quantum cryptography, ML-DSA, ML-KEM, zero-knowledge
+proofs, STARK, privacy, proof-of-work.
 \end{IEEEkeywords}
 
 \begin{center}
@@ -56,143 +49,129 @@ CypherCoin is quantum-proof money for those who refuse to be surveilled.''\\[0.3
 \section{Introduction}
 \label{sec:intro}
 
-\IEEEPARstart{T}{wo} problems shape the design of CypherCoin.
+% shor: abstract, polynomial-time factoring and discrete log.
+% bip340: Bitcoin Schnorr signatures over secp256k1.
+\IEEEPARstart{L}{arge} public blockchains authorize payments with
+elliptic-curve signatures. Bitcoin signs with ECDSA and Schnorr signatures
+over the curve secp256k1 \cite{bip340}. Shor's algorithm
+computes discrete logarithms in polynomial time on a large quantum
+computer \cite{shor}. Such a computer could forge their signatures. A
+chain can move to new signatures later, but funds left under an old key
+stay exposed.
 
-\textbf{The quantum signature problem:} Every large public blockchain
-today authorizes transactions with elliptic-curve signatures: ECDSA in
-Bitcoin \cite{nakamoto2008}, Ed25519 in Monero and most proof-of-stake
-chains, Schnorr in Bitcoin's Taproot, and similar schemes in Zcash.
-Shor's algorithm \cite{shor}, when run on a sufficiently large quantum
-computer, recovers the private key from a public key in polynomial
-time, breaking all of these. Address reuse or any situation in which
-a public key is revealed on-chain (e.g., after spending from a P2PK or
-exposed P2PKH output) therefore exposes funds to a future quantum
-adversary. Migrating a live chain to post-quantum signatures requires
-a coordinated hard fork, and any residual classical dependency (for
-backward compatibility) becomes the attacker's entry point once quantum
-hardware matures.
+Most public ledgers also show every balance and every payment to anyone,
+for good. Salaries, supplier payments and donations become public
+records. Monero and Zcash hide payments \cite{cryptonote,zcashspec}. Their
+signatures also rest on elliptic curves \cite{moneroed25519,zcashspec}, so
+a quantum computer could forge them too.
 
-\textbf{The privacy problem:} Most public ledgers are transparent by
-default: every balance, every transaction, and every contract call is
-visible and permanent. This is unacceptable for payroll, salaries,
-commercial counterparty relationships, political donations, and many
-routine commercial uses. Privacy-oriented chains (Monero
-\cite{monero}, Zcash \cite{zcash}) address this but introduce their
-own tradeoffs that we discuss in Section~\ref{sec:comparison}.
-
-CypherCoin addresses these simultaneously: (1) pure post-quantum
-signatures throughout, and (2) optional shielded transactions using
-transparent STARK proofs. The remainder of this paper describes the
-design in detail. Section~\ref{sec:goals} states the design
-principles. Section~\ref{sec:crypto} covers the cryptographic
-foundation. Section~\ref{sec:consensus} describes consensus and
-monetary policy. Section~\ref{sec:tx} details the transaction model
-including shielded transactions. Section~\ref{sec:fees} describes the
-fee market. Section~\ref{sec:p2p} specifies the P2P network.
-Section~\ref{sec:comparison} compares CypherCoin to Bitcoin, Monero,
-and Zcash. Section~\ref{sec:security} summarizes the security model.
+CypherCoin answers the two problems together. It uses only lattice-based
+and hash-based cryptography, and it lets the user choose privacy for each
+payment. The main parts follow.
+\begin{itemize}
+\item ML-DSA-87 signatures and full 256-bit address hashes.
+\item Shielded transactions proven by one composed STARK in a
+zero-knowledge mode, with parameters for 128-bit quantum security.
+\item Two block lanes with separate base fees, so shielded and
+transparent demand never price each other.
+\item A launch with no premine, a slow start of the subsidy, and every
+fee paid to miners.
+\item Peer connections encrypted under a post-quantum key exchange, with
+Dandelion++ transaction relay and eclipse defences.
+\end{itemize}
+The paper describes each layer and then compares the result with Bitcoin,
+Monero and Zcash.
 
 \section{Design Principles}
 \label{sec:goals}
 
-The protocol is deliberately conservative: we prefer mature primitives
-with well-understood security to novel ones, even when the novel
-alternative has better performance. The principles below are listed
-in the order they were applied during design.
+The protocol prefers mature primitives with a known security record to
+newer ones, even at some cost in size or speed. Six principles shaped the
+design.
 
 \begin{enumerate}
-    \item \textbf{Quantum resistance at every layer:} Signatures,
-    address hash, proof-of-work hash, transaction IDs, and Merkle
-    roots must all satisfy $\geq$128-bit post-quantum security.
-    Nothing in the protocol may require a classical primitive.
-    \item \textbf{No trusted setup:} Any construction that demands a
-    multi-party ceremony (e.g., Groth16 zk-SNARKs) is excluded; STARKs
-    provide the zero-knowledge layer for this reason.
-    \item \textbf{Fixed monetary policy:} Supply is capped at
-    $27{,}000{,}000$~CYPH with a deterministic halving emission,
-    issued entirely through proof-of-work mining from the genesis
-    block onward. No premine, developer allocation, or token sale;
-    no discretionary issuance; no governance path to inflate supply.
-    \item \textbf{Operator privacy:} Peer-to-peer traffic may
-    traverse Tor hidden services; the node operator's network-layer
-    identity is not required for protocol participation.
-    \item \textbf{Conservative engineering:} Hot paths use checked
-    arithmetic; long-lived secrets are zeroed on drop; transient
-    storage failures produce errors rather than panics.
+\item \textbf{Quantum resistance at every layer.} Signatures, address
+hashes, transaction ids, Merkle roots, zero-knowledge proofs and the peer
+key exchange all target at least 128-bit security against a quantum
+attacker. No part of the protocol depends on a classical public-key
+primitive.
+\item \textbf{No trusted setup.} A proof system that needs a setup
+ceremony is excluded. A leaked ceremony secret would let its holder
+create CYPH without a trace.
+\item \textbf{A fixed supply, issued only by mining.} There is no premine,
+no developer reward and no token sale.
+\item \textbf{Privacy at the price of a normal payment.} A shielded
+transaction is billed the same size as a transparent one, so privacy is
+never the expensive choice.
+\item \textbf{Bounded resources.} Every peer, client and on-chain byte is
+treated as hostile. Each block caps its size, its shielded outputs and the
+permanent state it adds.
+\item \textbf{Change only in the open.} Consensus rules change only
+through upgrades that miners signal for. No developer key can halt the
+chain or change the supply.
 \end{enumerate}
 
 \section{Cryptographic Foundation}
 \label{sec:crypto}
 
-\subsection{Post-Quantum Signatures}
+\subsection{Signatures}
 \label{sec:sigs}
 
-All transaction authorization uses ML-DSA-87 (Module-Lattice-Based
-Digital Signature Algorithm, Parameter Set~87), standardized as NIST
-FIPS-204 \cite{fips204} and formerly known as Dilithium-5
-\cite{dilithium}. ML-DSA is a Fiat-Shamir construction over the
-Module-LWE and Module-SIS lattice problems, selected by NIST in 2022
-as the primary post-quantum signature standard after a multi-year
-open competition.
+% fips204: Introduction (derived from CRYSTALS-Dilithium), Sec. 3.4 (MLWE and
+% SelfTargetMSIS), Sec. 3.6.1 (category 5), Table 2 (sizes).
+Every signed transaction uses ML-DSA-87, the parameter set for NIST
+security category~5 in FIPS~204 \cite{fips204}. ML-DSA derives from
+CRYSTALS-Dilithium \cite{dilithium}. Its security rests on the Module
+Learning With Errors problem and a variant of the Module Short Integer
+Solution problem \cite{fips204}. A public key is 2,592 bytes and a
+signature is 4,627 bytes. The protocol has no classical signature
+fallback, so no old key type remains for a quantum attacker to target.
 
-\textbf{Parameter set and sizes:} CypherCoin uses Parameter Set~87
-(NIST Security Level~5, equivalent to brute-forcing a 256-bit AES
-key). Public keys are $2{,}592$~bytes; signatures are $4{,}627$~bytes.
-These are substantially larger than ECDSA (33 + 71 bytes) or Ed25519
-(32 + 64 bytes), but remain practical: a typical transparent
-transaction is approximately 5{,}827~bytes, well within the 10~MB
-wire-protocol cap.
-
-\textbf{Determinism from BIP39:} CypherCoin enables full wallet
-recovery from a 24-word BIP39 \cite{bip39} mnemonic. The reference
-implementation of ML-DSA in the \texttt{ml-dsa} crate draws key
-material from Rust's \texttt{getrandom} facade; we override this
-facade with a thread-local ChaCha20 CSPRNG seeded from the mnemonic
-so that the same seed always produces an identical keypair across
-platforms. This matches the user experience of Bitcoin-derived
-wallets (seed phrase restores balance and signing capability) while
-keeping ML-DSA key generation standards-compliant.
+% bip39: Sec. "Generating the mnemonic" table (256 bits, 24 words).
+A wallet derives every key from a 24-word BIP39 mnemonic \cite{bip39}.
+Key generation draws its randomness from a BLAKE3-based generator seeded
+by the mnemonic, never from the operating system. The same mnemonic
+therefore gives the same keys on every platform. A golden test pins this
+output, so a library update cannot silently change existing keys.
 
 \subsection{Hashing}
 
-Blake3 \cite{blake3} is used for every hash in the protocol: PoW,
-Merkle root, address hash, transaction ID, contract storage key
-derivation, and nullifier derivation. Blake3 is chosen over SHA-256
-for three reasons: (i) it is substantially faster on commodity
-hardware (roughly 5$\times$ on ARM and x86-64 with SIMD), lowering
-the threshold for independent mining; (ii) its tree-structured
-construction resists length-extension attacks without requiring HMAC
-constructions; and (iii) its 256-bit output is quantum-safe at the
-128-bit post-quantum preimage target under Grover's algorithm
-\cite{grover}.
+% blake3: Sec. 1 (256-bit output), Sec. 4.1 (128-bit security target).
+BLAKE3 \cite{blake3} computes every hash outside the zero-knowledge
+circuits. These include block hashes, transaction ids, Merkle roots,
+address hashes and key derivation. BLAKE3 has a 256-bit output and targets
+128-bit security against collision and preimage attacks \cite{blake3}.
+Grover's search lowers a 256-bit preimage search to about $2^{128}$
+steps \cite{grover}, so that target holds against a quantum attacker.
 
-\subsection{Address Derivation}
+% winterfell: docs for Rp64_256 (field, width 12, rate 8, 256-bit digest).
+Inside the circuits a hash must be cheap to prove. CypherCoin uses
+Rescue-Prime, an arithmetization-oriented hash \cite{rescueprime}. Its
+instance works over the field with $p = 2^{64} - 2^{32} + 1$ and has a
+state of 12 elements and a 256-bit digest \cite{winterfell}.
+
+\subsection{Addresses}
 \label{sec:addr}
 
-A CypherCoin address is derived from an ML-DSA-87 public key
-$\mathsf{pk}$ as:
-
+An address is the Bech32m encoding of a scheme byte and the BLAKE3 hash
+of the public key $\mathsf{pk}$.
 \[
-\mathsf{addr} = \texttt{Bech32m}\bigl(\,
-    \mathsf{hrp},\;
-    [\,v\,] \,\|\, \texttt{Blake3}(\mathsf{pk})
-\,\bigr)
+\mathsf{addr} = \mathrm{Bech32m}\bigl(\mathsf{hrp},\;
+  [\,s\,] \,\|\, \mathrm{BLAKE3}(\mathsf{pk})\bigr).
 \]
+Here $s = 0$ names ML-DSA-87, and $\|$ joins byte strings. The human-readable prefix
+$\mathsf{hrp}$ is \texttt{cyph} on mainnet, \texttt{tcyph} on testnet and
+\texttt{dcyph} on the development network. A mainnet address has 64
+characters.
 
-where $\|$ denotes byte concatenation, $v = 0$ is a reserved 1-byte
-version prefix, and $\mathsf{hrp}$ is the Human-Readable Prefix:
-\texttt{cyph} for mainnet, \texttt{tcyph} for testnet, \texttt{dcyph}
-for devnet. Bech32m \cite{bip350} is the upgraded variant of Bech32
-\cite{bip173} used by Bitcoin Taproot; it fixes a known corner case in
-the Bech32 checksum constant.
-
-\textbf{Why 256 bits, not 160?} Bitcoin addresses truncate
-$\texttt{Hash160}(\mathsf{pk})$ to 20 bytes, giving collision
-resistance of $2^{80}$ classical and, under the Brassard--H\o{}yer--Tapp
-quantum collision algorithm \cite{bht}, approximately $2^{53}$
-quantum. For a chain whose stated security level is $\geq$128-bit
-post-quantum, a 160-bit truncated address is the weakest link in the
-entire stack (Table~\ref{tab:addr}).
+% bht: abstract, O((N/r)^(1/3)) evaluations for an r-to-one function.
+% bip141: P2WPKH, "HASH160 of the public key must match the 20-byte witness program".
+Bitcoin's key-hash addresses commit to a 160-bit hash \cite{bip141}. The quantum
+collision search of Brassard, H\o{}yer and Tapp \cite{bht} finds a
+collision in such a hash in about $2^{53}$ steps. Two public keys with the
+same address would let either key spend from it. CypherCoin keeps the
+full 256-bit hash and raises that cost to about $2^{85}$
+(Table~\ref{tab:addr}).
 
 \begin{table}[!t]
 \caption{Address Collision Resistance}
@@ -208,366 +187,664 @@ Hash width & Classical & Quantum (BHT) \\
 \end{tabular}
 \end{table}
 
-A practical quantum adversary running BHT on a 160-bit address could,
-with $\approx 2^{53}$ work, find two distinct public keys that hash to
-the same address and spend funds from either. CypherCoin commits the
-full 256-bit Blake3 output to the address, eliminating this attack
-class. The cost is modest: addresses grow from $\approx 34$ to
-$\approx 62$ characters, still comfortably within a QR-code-friendly
-length.
+% bip173: "guarantees detection of any error affecting at most 4 characters";
+% the human-readable part is fed into the checksum.
+% bip350: Bech32m changes the checksum constant to 0x2bc830a3.
+Bech32m \cite{bip350} keeps the checksum of Bech32 \cite{bip173} with a
+corrected constant. The checksum is guaranteed to detect any error in at
+most four characters \cite{bip173}. The prefix enters the checksum
+computation, so a testnet address fails to decode as a mainnet address.
 
-\textbf{Cross-network rejection:} Because the HRP is structurally
-part of the Bech32m checksum polynomial, a testnet address cannot be
-parsed as a mainnet address: the checksum itself is a function of the
-HRP. Attempting to parse a \texttt{tcyph1q\ldots} string under the
-\texttt{cyph} HRP fails at the decoding layer with no ambiguity. This
-is stronger than the Base58Check approach, where a testnet P2PKH
-address beginning with \texttt{m} happens not to be a valid mainnet
-address only by convention.
+\subsection{Crypto Agility}
 
-\textbf{Error detection:} Bech32m's underlying BCH error-correcting
-code provably detects every error affecting $\leq 4$ characters of
-the address. This eliminates the ``one character typo produced a
-valid-but-wrong address'' failure mode that regularly causes fund loss
-on Base58Check chains.
+Every signed object names its scheme, and the signature covers that name.
+A transparent transaction names its scheme in the version byte of the
+sender's address. A sealed note names its scheme in its first byte. A
+shielded proof names its proof system in a field covered by the
+transaction id. The set of schemes a block may use is a consensus rule
+for each height. A new scheme can therefore join through an upgrade, and
+an old one can leave the allowed set, with no ambiguous encodings.
 
-\section{Consensus and Monetary Policy}
+\section{Consensus}
 \label{sec:consensus}
 
-\subsection{Proof of Work}
+\subsection{Proof-of-Work}
 \label{sec:pow}
 
-A block is valid if
+% randomx: README (CPU-optimized PoW; random code execution; memory-hard).
+Every network uses RandomX version~1 proof-of-work \cite{randomx}.
+RandomX runs random programs in a virtual machine and needs about 2~GiB
+of memory for fast mining. Its design favours general-purpose CPUs, so an
+ordinary computer can mine competitively. That keeps mining open to
+anyone from the first block.
 
-\[
-\texttt{Blake3}(\text{block header}) < \text{target}
-\]
+A block's identifier is the BLAKE3 hash of its header. The proof-of-work
+is a second hash, RandomX over the same header bytes, keyed by the chain
+id and the hash of a seed block. The seed changes every 8,192 blocks,
+about 2.8~days. The seed block lies at least 128 blocks back,
+deeper than any reorganization a node accepts. Every branch a node can
+accept therefore shares its seed.
 
-where $\text{target}$ is derived from the block's stored difficulty
-field (a compact-representation integer, following Bitcoin's
-convention). The target block time is 2~seconds
-(\texttt{TARGET\_BLOCK\_TIME}), producing approximately 43{,}200~blocks
-per day. A one-second target was considered and rejected: at
-sub-two-second intervals the best-connected miners win the
-propagation race disproportionately, concentrating hashrate; two
-seconds leaves ample margin for compact-block relay
-(Section~\ref{sec:p2p}) while still meaningfully increasing
-throughput over a ten-second baseline.
+Difficulty $D$ is the expected number of hashes per block. A block's
+RandomX hash, read as a little-endian 256-bit integer $H$, must meet the
+condition below.
+\begin{equation}
+H \cdot D < 2^{256}
+\end{equation}
+The work of a chain is the sum of its difficulties, and nodes follow the
+valid chain with the most work \cite{nakamoto2008}. Mainnet and testnet
+never accept a difficulty below~2.
 
-We chose proof-of-work over proof-of-stake for three reasons. First,
-stake-based consensus requires a signature scheme, which makes the
-consensus layer itself quantum-vulnerable in a way that PoW is not.
-Second, Blake3's design (memory-hard variants notwithstanding) allows
-mining on commodity hardware, reducing the ASIC-centralization
-pressure that has historically concentrated Bitcoin hashrate among a
-few operators. Third, PoW avoids the subjectivity problems
-(long-range attacks, nothing-at-stake) that post-quantum PoS designs
-still struggle with.
+\subsection{Difficulty Adjustment}
 
-\subsection{Difficulty Adjustment (LWMA)}
+% lwma: zawy12 difficulty-algorithms issue #3 (average difficulty over the
+% linearly weighted average of solve times). Ours differs: signed, unclamped
+% solve times and a floor of a tenth of the target per block.
+Difficulty is set for every block by a modified form of Zawy's linearly
+weighted moving average (LWMA) \cite{lwma}. The window holds the last
+$N = 60$ blocks. Block $i$
+in the window has weight $i$, difficulty $D_i$ and solve time $t_i$, so
+newer blocks count more. With target time $T$, the next difficulty
+follows from the weighted sums.
+\begin{equation}
+D_{\mathrm{next}} = \frac{T \sum_{i=1}^{N} i\,D_i}
+  {\max\!\bigl(\sum_{i=1}^{N} i\,t_i,\;
+  \tfrac{T}{10}\sum_{i=1}^{N} i\bigr)}.
+\end{equation}
+The lower bound in the denominator limits one step to ten times the
+weighted average difficulty.
 
-Difficulty is retargeted every block using a Linearly Weighted Moving
-Average algorithm \cite{lwma}. Over a window of $N$ recent blocks,
-the new difficulty $D_{\text{new}}$ is computed such that recent
-inter-block times $t_i$ weight linearly more than older ones:
+Solve times enter the sum signed and unclamped, unlike Zawy's version.
+A block stamped early and
+the honest block after it then cancel exactly. A clamp would cut one side
+of that pair, and a miner stamping at the lowest allowed time could slow
+the chain further. Difficulty is linear in expected hashes, with no
+rounding to powers of two. The average therefore tracks a 10\% change in
+hashrate as well as a doubling.
 
-\[
-D_{\text{new}} = T_{\text{target}} \cdot
-    \frac{\sum_{i=1}^{N} i \cdot D_i}{\sum_{i=1}^{N} i \cdot t_i}
-\]
+\subsection{Block Time}
 
-where $D_i$ is the difficulty of block $i$ in the window and $t_i$ is
-its inter-block interval. Outlier timestamps (wildly future or past
-values) are clamped before entering the sum. Compared with Bitcoin's
-2016-block retarget, LWMA reacts within $\sim$30 blocks to hashrate
-shifts, preventing long stretches of fast or slow blocks when a
-large miner joins or leaves. LWMA is specifically designed to resist
-timestamp-manipulation attacks on small networks, where a single
-miner could otherwise grind past or future timestamps to game a slower
-retarget.
+% eyal: selfish mining; gamma (propagation advantage) lowers the threshold.
+The target block time is 30~seconds, or 2,880 blocks a day. What limits
+it is the time a block needs to cross the network. As that time nears the
+interval, honest work goes to stale blocks and well-connected miners win
+more races. Selfish mining also pays at a smaller share of the hashrate
+when the attacker's blocks spread faster than honest ones \cite{eyal}. CypherCoin blocks
+are large and may cross Tor, so 30~seconds keeps a wide margin. A later
+upgrade can shorten the interval once a live network has measured its
+stale rate.
 
-\subsection{Emission and Halving}
+\subsection{Timestamps}
+
+% bip113: median of the last 11 blocks.
+A block's timestamp must be at least the median of the 11 blocks before
+it, Bitcoin's median time past \cite{bip113}. It may lie at most
+300~seconds below its parent and at most 300~seconds past the node's
+clock. The parent bound matters. With the median alone, a miner with 45\%
+of the hashrate could stamp every block at the median. The chain's clock
+would then fall far behind real time. A simulation of miners with 30\%
+and 45\% of the hashrate keeps the block time within 10\% of the target.
+
+A block stamped too far in the future is refused without penalty and may
+be accepted later. A node with a slow clock therefore never bans honest
+peers.
+
+\subsection{Reorganizations and Deep Forks}
+
+A node never reorganizes more than 100 blocks deep. It ignores a branch
+that forks below that floor, even one with more work. When a peer serves
+such a branch, the node verifies the branch's headers from the fork point
+and counts their work. It halts only if the branch carries strictly more
+work than its own chain, and it saves the halt to disk. It then refuses
+blocks and transactions until its operator resyncs. A cheap halt would let
+anyone stop the network, so nothing weaker than proven work triggers it.
+
+\subsection{Upgrades}
+
+% bip9: version bits; threshold 95% of 2016; ACTIVE one period after LOCKED_IN.
+A consensus rule that may change is a field of a rule set, read by block
+height. Bitcoin's version bits let miners signal readiness for a change
+\cite{bip9}. CypherCoin adapts that mechanism. A pending upgrade has a
+signal bit, a start height and a deadline. It locks in when 90\% of the
+blocks in one 2,880-block period carry its bit. It activates 14 periods
+later, two weeks' notice for outdated nodes.
+
+Three bindings keep an upgrade unambiguous. The block header's version
+must equal the version of the rules at its height. Every transaction signs
+a branch id that must equal the branch at the height where it is mined.
+The handshake carries the highest block version a peer supports. Refusals
+caused by an upgrade cost a peer no reputation, since that peer needs new
+software and is not misbehaving. A node whose release has reached its end
+of service warns its operator and keeps running unless the operator chose
+to halt.
+
+\section{Monetary Policy}
 \label{sec:tokenomics}
 
-Total supply $S$ is fixed at $27{,}000{,}000$~CYPH. The entire supply
-is issued through proof-of-work mining from the genesis block onward:
-there is no premine, developer allocation, founder reward, or token
-sale of any kind, and the protocol defines no governance mechanism
-capable of altering this schedule. Emission halves every
-$H = 63{,}000{,}000$ blocks ($\approx$4 years at
-\texttt{TARGET\_BLOCK\_TIME}). Under the geometric halving schedule
-the total issuance converges to:
+\subsection{Issuance}
 
-\[
-S = R_0 \cdot H \cdot \sum_{k=0}^{\infty} \frac{1}{2^k} = 2 R_0 H
-\]
+The supply is capped at 27,000,000~CYPH, and $1~\mathrm{CYPH} = 10^9$ base
+units. Mining issues all of it. There is no premine, founders' reward or
+sale. The full subsidy $R$ is 3.21428571~CYPH per block and halves every
+$H = 4{,}200{,}000$ blocks, about four years.
 
-solving for the initial per-block reward:
+% zcashspec: Sec. 7.8 (SlowStartInterval, SlowStartShift, SlowStartRate).
+A full subsidy from block one would favour the first miner. The
+difficulty starts at its floor and needs 60 blocks to find the real
+hashrate. Until then, the first miner would take those blocks almost free,
+about 200~CYPH in all.
 
-\begin{align*}
-R_0 = \frac{S}{2H}
-    &= \frac{27{,}000{,}000}{2 \cdot 63{,}000{,}000} \\
-    &= 0.21428571\ldots\ \text{CYPH}.
-\end{align*}
+CypherCoin therefore adopts the slow start of Zcash \cite{zcashspec}. Over
+the first $S = 86{,}400$ blocks, about 30~days, the subsidy rises in a
+straight line. With $r = \lfloor R/S \rfloor$, the subsidy at height $h$
+follows this rule.
+\begin{equation}
+\mathrm{subsidy}(h) =
+\begin{cases}
+r\,h & h < S/2,\\
+r\,(h+1) & S/2 \le h < S,\\
+\bigl\lfloor R / 2^{\lfloor (h - S/2)/H \rfloor} \bigr\rfloor & h \ge S.
+\end{cases}
+\end{equation}
 
-The reward is stored in base units ($1$~CYPH $= 10^9$~base units) as
-$R_0 = 214{,}285{,}714$ (\texttt{INITIAL\_REWARD} in
-\texttt{src/blockchain.rs}). Subsequent halvings occur at heights
-$H$, $2H$, $3H$, \ldots, with the reward at block $h$ being
-$\lfloor R_0 / 2^{\lfloor h/H \rfloor} \rfloor$. There is no floor on
-the subsidy: once $\lfloor h/H \rfloor \geq 28$ (height $\geq 28H
-\approx 1.764$~billion blocks, $\approx$112~years after genesis at
-the two-second target), the reward reaches exactly zero and all
-further miner revenue comes from transaction fees. Because the
-unfloored geometric sum $2 R_0 H$ is exact, total issuance converges
-to precisely $27{,}000{,}000$~CYPH rather than asymptoting toward it
-with a residual per-block floor that would eventually push issuance
-past the cap.
+Halvings count from height $S/2$. The ramp withholds exactly what half of
+it would mint at the full subsidy, and the shift pays that back in the
+first four years. Each subsidy is rounded down, and the genesis block pays
+nothing, so the schedule mints 26,999,998.462488~CYPH in total, just under
+the cap. The last subsidy falls at block 134,443,199, about 128 years
+after launch. The development network has no ramp.
 
-\textbf{All fees to miners:} Unlike Ethereum's EIP-1559
-\cite{eip1559}, CypherCoin does not burn any fee component. A fixed
-supply cap and a burning fee mechanism together produce unbounded
-long-run deflation, which we judge to be worse for monetary stability
-than paying the same fees directly to miners.
+Supply is counted, never computed. A node adds up the subsidy of every
+block it accepts. Every block must keep the transparent balances plus the
+shielded pool equal to that sum. A block that breaks this equality is
+refused, so a fault in the shielded layer cannot create CYPH unseen.
 
-\textbf{Genesis commitment:} The genesis block commits to a fixed UTF-8
-statement hashed into its foundational data:
-\begin{quote}
-\itshape
-``Privacy is not a crime. The digital panopticon is.
-CypherCoin is quantum-proof money for those who refuse to be
-surveilled.''
-\end{quote}
-This follows the convention set by the Bitcoin genesis block's
-newspaper reference \cite{nakamoto2008}, serving both as a
-tamper-evident timestamp of the chain's launch and as an explicit
-record of the project's motivation. The hardcoded genesis hash at
-each network's launch (mainnet, testnet, devnet) is derived from
-this statement plus the network parameters.
+\subsection{Block Reward and Maturity}
 
-\section{Transaction Layer}
+A block's reward is its subsidy plus the fees it collects. The reward is
+credited at once but locked for 240 blocks, about two hours. A reorganization
+can never reach a reward that is already spendable, because the lock is
+longer than the 100-block limit.
+
+% zip213: coinbase may pay Sapling (later Orchard) addresses; Heartwood.
+A miner may take the subsidy privately, as Zcash allows since its Heartwood
+upgrade \cite{zip213}. The coinbase then pays the subsidy into a shielded
+note with a public amount. The note joins the commitment tree 240 blocks
+later, and the fees still go to a public address.
+
+\subsection{Fees and Long-Term Security}
+
+% eip1559: BASE_FEE_MAX_CHANGE_DENOMINATOR = 8; base fee burned.
+Every fee goes to the miner of the block, base fee and tip alike.
+Ethereum's EIP-1559 burns its base fee \cite{eip1559}. CypherCoin burns
+nothing, because a fixed cap combined with burning would shrink the supply
+without limit.
+
+% nakamoto2008: Sec. 6 ("the incentive can transition entirely to transaction fees").
+Once the subsidy ends, miners earn fees alone, as in Bitcoin
+\cite{nakamoto2008}. The subsidy is still above 0.2~CYPH per block after
+16 years, so fees have decades to grow. A miner may fill its own blocks to
+raise the base fee and keep what it pays. That risk is accepted, and the
+fixed lanes bound it.
+
+\section{Transparent Transactions}
 \label{sec:tx}
 
-\subsection{Transparent Transactions}
+\subsection{Accounts and Signing}
 
-A transparent transaction commits to the tuple
-
+CypherCoin keeps account balances, not unspent outputs. A transparent
+transaction signs these fields together with ML-DSA-87.
 \begin{multline*}
-\sigma_{\text{in}} = (\mathsf{chain\_id}, \mathsf{sender},
-\mathsf{receiver}, \mathsf{amount}, \\
-\mathsf{max\_fee}, \mathsf{max\_priority}, \mathsf{timestamp})
+(\mathsf{chain\_id}, \mathsf{branch\_id}, \mathsf{expiry\_height},
+\mathsf{sender}, \mathsf{receiver}, \\
+\mathsf{amount}, \mathsf{max\_fee}, \mathsf{max\_tip},
+\mathsf{timestamp})
 \end{multline*}
+The transaction id is the BLAKE3 hash of the encoded payload. The chain
+id makes a signature useless on another network. A node also refuses any
+id it has already seen in a block, so a payment cannot be replayed on the
+same chain. Fee fields are rates per billed byte, explained with the fee
+market.
 
-signed by the sender under ML-DSA-87. The transaction ID is
-$\texttt{Blake3}(\sigma_{\text{in}})$. The transparent format is a
-simple account-based model: sender and receiver are bech32m addresses,
-$\mathsf{amount}$ is a \texttt{u64} in base units, and the fee fields
-follow the EIP-1559-style convention described in
-Section~\ref{sec:fees}.
+\subsection{Registered Public Keys}
 
-\textbf{Replay protection:} Including $\mathsf{chain\_id}$ in the
-signing domain means the same signature is not valid on another
-network, even if every other field matches. Cross-chain replay is
-therefore structurally impossible rather than requiring ad-hoc per-tx
-checks. Within a single chain, the \texttt{tx\_id} itself is
-verified not to appear in prior blocks before the transaction is
-accepted, preventing same-chain replay.
+An ML-DSA-87 public key is 2,592 bytes, more than half the size of a
+signature. A sender's first transaction carries its key, and every node
+then records the key in the state tree. Later transactions from that
+address leave the key out. A carried key is stored for good, so the sender
+pays for its bytes. Only an address's first transaction pays for its key.
 
-\textbf{Self-transfer rejection:} Transactions with
-$\mathsf{sender} = \mathsf{receiver}$ are rejected at validation
-time, except for the reserved \texttt{"shielded"} sentinel
-(Section~\ref{sec:privacy}). This prevents denial-of-service
-patterns where an attacker repeatedly sends to themselves to bloat
-the mempool without economic incentive.
+\subsection{Batches}
 
-\subsection{Shielded Transactions}
+A batch pays 2 to 100 recipients under one signature. Its amount is the
+total, and each recipient must be a distinct address on the same network.
+A batch is billed as one transparent transaction plus 256 bytes per
+recipient. A payment to a fresh address creates an account in the state
+tree, and the 256 bytes cover that leaf.
+
+\subsection{Expiry}
+
+% zip203: invalid in a block of height greater than nExpiryHeight.
+Every transaction signs an expiry height, as Zcash transactions do
+\cite{zip203}. A block at height $h$ accepts it only if
+$h \le \mathsf{expiry\_height} \le h + 240$, and wallets set it to the next
+block plus 120. A stuck transaction therefore leaves the network within
+two hours and can be built again safely. Expiry also keeps the replay
+index small, since a node can forget an id once its expiry lies 100 blocks
+below the tip.
+
+\section{Shielded Transactions}
 \label{sec:privacy}
 
-CypherCoin supports optional shielded transactions inspired by the
-Zcash note-and-nullifier model \cite{zcash} but using transparent
-STARK proofs \cite{starks} rather than zk-SNARKs. A shielded
-transaction consists of:
+\subsection{Notes, Commitments and Nullifiers}
 
-\begin{itemize}
-    \item An \textbf{encrypted amount} and an \textbf{encrypted memo}
-    (ChaCha20-Poly1305 under a key derived from a
-    sender--receiver shared secret).
-    \item A \textbf{nullifier} $nf = \texttt{Blake3}(\text{sk}
-    \,\|\, \text{note\_commitment})$, revealed publicly and tracked
-    in a global nullifier set to prevent double-spends.
-    \item A \textbf{new note commitment} $cm =
-    \texttt{Blake3}(\text{amount} \,\|\, \text{receiver\_pk} \,\|\,
-    \text{randomness})$.
-    \item A \textbf{STARK proof} establishing the four properties
-    listed below.
-\end{itemize}
+% zcashspec: Sec. 3.2.2 (note commitments), Sec. 3.2.3 (nullifiers).
+Shielded value lives in notes, as in Zcash \cite{zcashspec}. A note holds a value $v$, a spend address $a$ and a
+random trapdoor $\rho$. The address and the trapdoor are four field
+elements each, or 256 bits. The note commitment is a Rescue-Prime hash
+of the nine elements. Every commitment is appended to a Merkle tree, and
+the tree's root moves with each block.
 
-The proof attests that:
+Spending a note reveals its nullifier
+$\mathsf{nf} = \mathrm{Rescue}(\mathsf{nk} \,\|\, \mathsf{cm})$, where
+$\mathsf{nk}$ is the spender's key and $\mathsf{cm}$ the commitment. Each
+node keeps the set of revealed nullifiers. A second spend of a note
+reveals the same nullifier and is refused. Nobody can link a nullifier to
+its commitment without $\mathsf{nk}$.
 
+The trapdoor is what hides a note, since its value can often be guessed
+and its sender knows its address. At 256 bits it resists a
+Grover search at the 128-bit level. The spend address is a full 256-bit
+digest too. Two keys sharing one address could spend the same note under
+two unlinked nullifiers, and finding such a pair now takes about
+$2^{128}$ work.
+
+\subsection{Sealed Notes}
+
+% fips203: Table 3 (ML-KEM-1024 sizes), Sec. 8 (category 5).
+% rfc8439: Sec. 2.8 (AEAD, 256-bit key, 96-bit nonce).
+The sender seals each new note to its receiver. It encapsulates a shared
+secret under the receiver's ML-KEM-1024 key, the category~5 parameter set
+of FIPS~203 \cite{fips203}. The note is then encrypted with
+ChaCha20-Poly1305 \cite{rfc8439} under a key derived from that secret
+with BLAKE3. The plaintext is always padded to a full 512-byte memo, so
+every sealed note is 2,185 bytes long and its length reveals nothing.
+Wallets find their notes by trying to open every sealed note in each
+block.
+
+\subsection{The Proof}
+
+% starks: abstract ("transparent ZK system"); fri: abstract (introduces FRI).
+% plonky3: docs.rs p3-fri HidingFriPcs, p3-merkle-tree MerkleTreeHidingMmcs.
+A shielded transaction carries one STARK \cite{starks}, built with
+Plonky3 \cite{plonky3} and its FRI commitment scheme \cite{fri}. A STARK
+needs no trusted setup. Plonky3's hiding mode salts every Merkle leaf and
+adds random codewords, and that makes the proof zero-knowledge. One
+composed proof covers five statements.
 \begin{enumerate}
-    \item The sender knows the secret key corresponding to an
-    existing note commitment in the chain's commitment set.
-    \item The spent note's amount is at least the declared output
-    amount plus the fee.
-    \item The revealed nullifier is the correct deterministic
-    function of the spent note and the sender's key.
-    \item The new note commitment is well-formed.
+\item The spent note's commitment is in the tree under a recent root.
+\item The revealed nullifier belongs to that note and the spender's key.
+\item The spender knows the note's opening.
+\item Each new commitment holds the claimed value, address and trapdoor.
+\item Values in equal values out, plus the public fee and the public
+transparent amount.
 \end{enumerate}
 
-The proof hides the sender, the receiver, and the amount; fees remain
-public to preserve miner incentive alignment. Nullifier revelation
-prevents double-spends: spending the same note twice reveals the
-same $nf$, which the second block validator rejects.
+The statement also carries a domain tag, the chain id and a binding to the
+rest of the transaction. Nobody can therefore lift a proof into a
+different transaction or network. The parts are laid out side by side in
+one trace of 134 columns by 256 rows, with every constraint at degree~8.
 
-\textbf{Why STARKs over SNARKs?} Groth16-style zk-SNARKs
-\cite{groth16}, used in Zcash Sapling, require a trusted setup
-ceremony: a multi-party computation produces toxic waste that, if
-not destroyed, allows undetectable inflation of the shielded pool.
-STARKs \cite{starks} require no trusted setup: their security
-depends only on the collision resistance of the underlying hash
-function (Blake3 here). STARKs are also naturally post-quantum,
-whereas most SNARK constructions rely on elliptic-curve pairings
-that are not. The cost is proof size: STARK proofs are
-$\approx$100~KB versus SNARKs' $\approx$200~bytes, which we accept
-in exchange for no setup and no quantum dependency. The prover and
-verifier are built on Winterfell \cite{winterfell}.
+The parameters target 128-bit security against a quantum attacker
+(Table~\ref{tab:stark}). Grover's search roughly halves the number of
+query and grinding bits, so the parameters carry about 256 classical bits.
+Plonky3's own soundness estimate gives that figure at the zero-knowledge
+degree. A spend proof measures about 167~KB and takes about 3~seconds to
+prove on a desktop computer. The verifier caps proofs at 1~MiB, decodes
+them strictly and requires the bytes to re-encode identically, so no proof
+has two encodings.
+
+\begin{table}[!t]
+\caption{STARK Parameters}
+\label{tab:stark}
+\centering
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Field & $p = 2^{64}-2^{32}+1$ \\
+Extension degree & 5 \\
+Blowup factor & 512 \\
+FRI queries & 27 \\
+Query grinding & 16 bits \\
+FRI folding arity & 8 \\
+Final polynomial size & 128 \\
+Spend trace & $134 \times 256$ \\
+Spend proof size & about 167~KB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Authorization}
+
+A shield moves transparent value into notes, and the sender signs it with
+ML-DSA-87. A shielded transaction that takes no transparent value has no
+sender, public key or signature. Its proof is its only authorization, as
+in Zcash. The proof binds the receiver, the sealed notes, the branch, the
+fee rates and the timestamp. Nobody can re-wrap a pending withdrawal to a
+different receiver. Wallets seal the notes before proving, and nodes check
+the nullifiers before the costly proof.
+
+\subsection{Shielded Batches}
+
+A shielded transaction spends at most two notes. It creates two outputs,
+or 16 or 64 in a shielded batch. The wallet pads a batch with zero-value
+notes sealed to throwaway keys and shuffles the outputs. Only the batch
+size is public. A 64-output batch carries a proof of about 191~KB and
+64 sealed notes, about 5.2~KB per payment. It takes about 3.5~seconds to
+prove.
+
+A wallet whose balance is spread over many notes merges them first. A
+merge is an ordinary shielded transaction that pays two notes to the
+wallet's own change address. Before submitting a shielded transaction, the
+wallet records the notes it spends. A failed or repeated submission can
+then never spend them a second time.
+
+\subsection{Anchors}
+
+A spend proves membership under an anchor, a past root of the tree. The
+anchor must be the root after the tip or one of the 240 blocks below it.
+The window counts blocks, not commitments, so a flood of new outputs
+cannot age a pending spend out. A spend built at the tip stays valid for
+its whole life, since its expiry lies at most 240 blocks ahead. Every
+node holds the same window. A node that synced from a snapshot receives
+the window's tree sizes as a proven state entry.
+
+\subsection{Viewing Keys and Payment Proofs}
+
+% zip32: internal key derivation for change; zip316: external IVK holder
+% cannot derive the internal IVK.
+A wallet derives many shielded addresses from one seed, each with its own
+spend key. Change goes to an internal address that is never handed out,
+as Zcash wallets do \cite{zip32,zip316}. An incoming viewing key opens the
+notes paid to a wallet but cannot spend them, and it cannot open the
+internal address. It therefore shows payments received, not the timing and
+leftover of every spend.
+
+A payment proof reveals the opening of one output note. The verifier
+recomputes the commitment from the canonical transaction and checks that
+the value lies below $2^{60}$. A payee can thus show an auditor one
+payment without revealing anything else. The check also reports the
+payment's block height and confirmations.
 
 \section{Fee Market}
 \label{sec:fees}
 
-Each block maintains a dynamic base fee per byte, adjusted based on
-the parent block's transaction count relative to a target weight.
-Following the EIP-1559 \cite{eip1559} shape but without the burn:
+\subsection{Two Lanes}
 
-\[
-B_{\text{new}} = B_{\text{parent}} \cdot \left(
-    1 + \frac{\Delta}{D \cdot T}
-\right)
-\]
+Each block has two lanes with fixed budgets in wire bytes
+(Table~\ref{tab:lanes}). The transparent lane carries the coinbase,
+transparent transactions and batches. The shielded lane carries shielded
+transactions. Neither lane can take the other's space, and each has its
+own base fee. A shielded transaction weighs about 35 times as much as a
+transparent one, so a shared lane would let either kind crowd out the
+other. A budget grows only through an upgrade, never with demand.
 
-where $B_{\text{parent}}$ is the parent block's base fee per byte,
-$\Delta$ is the parent's transaction count minus the target,
-$T$ is the target transactions per block
-(\texttt{BLOCK\_FULLNESS\_TARGET\_TXS} $= 1{,}600$, decoupled from the
-dynamic block-size ceiling described below so the fee market always
-targets the penalty-free capacity rather than the DoS backstop), and
-$D =$ \texttt{MAX\_BASE\_FEE\_CHANGE\_DENOMINATOR} $= 8$. The base
-fee moves by at most 12.5\% per block in either direction and is
-floored at \texttt{MIN\_BASE\_FEE\_PER\_BYTE} = 1 base unit. The
-initial base fee is \texttt{INITIAL\_BASE\_FEE\_PER\_BYTE} =
-$103{,}560$ base units/byte.
+\begin{table}[!t]
+\caption{Block Lanes at Launch}
+\label{tab:lanes}
+\centering
+\begin{tabular}{lrr}
+\toprule
+ & Transparent & Shielded \\
+\midrule
+Budget & 2~MB & 6~MB \\
+Fee target (90\%) & 1.8~MB & 5.4~MB \\
+Typical transaction & 4.8~KB & 167~KB \\
+Transactions per block & about 400 & about 36 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Users specify $\mathsf{max\_fee}$ (an absolute cap) and
-$\mathsf{max\_priority}$ (a tip). The per-byte fee actually charged
-is $\min(\mathsf{max\_fee}, B_{\text{current}} +
-\mathsf{max\_priority})$, and the total fee is this per-byte rate
-times the transaction size in bytes.
+\subsection{Base Fee}
 
-\textbf{Overflow safety:} Fee multiplication uses \texttt{checked\_mul}
-on the mempool accept path. An attacker-supplied
-$\mathsf{max\_fee} = 2^{64}-1$ produces an immediate rejection with a
-peer-reputation penalty, rather than panicking a debug build or
-silently wrapping in release.
+% eip1559: max change 1/8 per block.
+Each lane's base fee follows the rule of EIP-1559 \cite{eip1559}. Let $B$
+be the parent's base fee, $L$ the lane budget, $T = 0.9\,L$ the target and
+$w$ the lane's fullness, with $w \le L$. The next base fee $B'$ is then
+set as follows.
+\begin{equation}
+B' =
+\begin{cases}
+B\left(1 + \dfrac{w - T}{8\,(L - T)}\right) & w > T,\\[1.5ex]
+\max\!\left(F,\; B\left(1 - \dfrac{T - w}{8\,T}\right)\right) & w \le T.
+\end{cases}
+\end{equation}
+A full lane raises the fee by 12.5\% and an empty lane lowers it by
+12.5\%. The step is symmetric, so a steady load holds the fee near nine
+tenths of the lane.
 
-\section{P2P Network}
+The floor $F$ is 208 base units per billed byte. A transparent transaction
+thus never costs less than 0.001~CYPH. The starting fee is 6,659 per byte,
+about 1\% of the subsidy for a typical transaction. Fullness counts wire
+bytes, not transaction count. A shielded lane full of 167~KB proofs is
+full, even though it holds few transactions.
+
+\subsection{Billed Size}
+
+% zip317: conventional_fee = marginal_fee * max(grace_actions, logical_actions);
+% motivation: high-output transactions paying a 2-output fee.
+A transaction pays its rate times its billed size. A typical transparent
+transaction is billed 4,827 bytes, a 200-byte body plus one signature. A
+shielded transaction is billed the same 4,827 bytes, without its proof
+and sealed notes. Those bytes still count in full toward the shielded
+lane's fullness, so shielded demand raises only the shielded base fee.
+
+An address's first transaction adds its 2,592-byte key, for 7,419 bytes.
+Each padded
+output of a shielded batch adds 2,414 bytes, half a transaction. Every
+node stores every output, so an output is never priced as mere block
+space. Zcash's ZIP~317 also charges for each output, after transactions
+with 1,100 outputs had paid the fee of a two-output one \cite{zip317}.
+
+The unbilled bytes cannot carry free data. A proof must decode
+canonically, and every sealed note has one fixed length. The receiver
+field of a shielded transaction must hold a fixed placeholder.
+
+\subsection{The Shielded Fee Rule}
+
+A shielded fee is a public input of its proof, so it is fixed at build
+time. Every wallet uses one rule. The fee rate is the lane's next base fee
+plus one full block's step, stated as both the cap and the tip. One full
+block therefore cannot strand the transaction. A shielded transaction pays
+up to 12\% more per byte than the base fee alone, and all of it goes to
+the miner. A free choice of fee would reveal which wallet built the
+transaction, so wallets offer no speed setting.
+
+\subsection{Permanent-State Caps}
+
+Some data outlives pruning. Every node keeps each shielded output and each
+new account for good. Fees cannot bound that growth, because a miner
+filling its own blocks pays the fees to itself.
+
+A block may therefore
+create at most 384 shielded outputs, enough for six 64-output batches.
+That caps the growth near 2.5~GB a day. A block may also add at most
+350,000 bytes of new account state, about 1~GB a day. A new account counts
+256 bytes and a registered key its length. Reaching either cap counts as a
+full lane for the base fee, so spam of either kind raises its price.
+
+\subsection{Admission}
+
+A node admits a transaction to its pool only if it pays its lane's next
+base fee. A payment that would leave a new account, or its sender, holding
+less than three minimum fees is dust and is not relayed. A block may still
+carry it. A pooled shielded transaction can be replaced only by one paying
+an eighth more.
+
+\section{Network}
 \label{sec:p2p}
 
-\subsection{Wire Protocol}
+\subsection{Network Isolation}
 
-Nodes communicate over TCP using a simple framed protocol: a 4-byte
-network magic prefix (\texttt{CYPH} / \texttt{CYPT} / \texttt{CYPD}
-for mainnet/testnet/devnet), a 4-byte little-endian length, and a
-JSON-encoded payload. The maximum message size is 10~MB
-(\texttt{MAX\_MESSAGE\_SIZE}); larger frames are rejected before
-allocation to prevent memory-exhaustion DoS.
+Mainnet, testnet and the development network differ in magic bytes, chain
+id and genesis hash. A connection must match in all three. A misconfigured
+node therefore cannot join or sync from another network. Mainnet listens on
+port 7333 and testnet on port 17333.
 
-\subsection{Handshake}
+\subsection{Encrypted Transport}
 
-The first message over a new connection is a \texttt{Handshake}
-carrying ($\mathsf{peer\_id}$, $\mathsf{block\_height}$,
-$\mathsf{version}$, $\mathsf{chain\_id}$, $\mathsf{genesis\_hash}$,
-$\mathsf{protocol\_version}$, $\mathsf{services}$). The receiver verifies
-all three of:
+% fips203 (ML-KEM-1024); rfc8439 (AEAD).
+% bip324: secp256k1 ElligatorSwift ECDH with ChaCha20-Poly1305; "unauthenticated,
+% opportunistic transport encryption"; footnote names post-quantum upgrades as future work.
+Every peer connection is encrypted. The dialer sends a fresh ML-KEM-1024
+encapsulation key \cite{fips203}, and the listener answers with a
+ciphertext. Both sides derive one ChaCha20-Poly1305 key per direction
+\cite{rfc8439}. The derivation hashes the shared secret and the whole
+exchange with BLAKE3. Each write is one sealed record holding a sealed
+length and sealed bytes. No message content or boundary shows in the
+stream.
 
-\begin{itemize}
-    \item $\mathsf{chain\_id}$ matches the local network
-    (mainnet=1, testnet=2, devnet=1337).
-    \item $\mathsf{genesis\_hash}$ matches the hardcoded genesis for
-    the network.
-    \item $\mathsf{protocol\_version}$ is supported.
-\end{itemize}
+Bitcoin's BIP~324 encrypts connections with an elliptic-curve key
+exchange on secp256k1 \cite{bip324}. Shor's algorithm breaks that exchange
+\cite{shor}, so a recording of the traffic could be read once a quantum
+computer exists. A recording of CypherCoin
+traffic stays unreadable. Like BIP~324, the scheme is unauthenticated. It
+stops passive observers but not an active attacker on the path. Packet
+sizes and timing still hint at message sizes.
 
-Any mismatch results in immediate disconnection. Networks are
-isolated at three independent levels (magic bytes, chain ID, and
-genesis hash), so an operator running the wrong binary or
-misconfiguring a peer cannot accidentally cross chains.
+\subsection{Encoding and Block Relay}
 
-\subsection{Tor Bootstrap}
+% bip152: short transaction ids; receiver rebuilds from its mempool.
+Every message uses a compact binary encoding with one canonical form.
+Every length in a message must fit the bytes that remain, so decoding never
+allocates more memory than its input. A frame holds at most 1~MiB.
 
-Hard-coded bootstrap seeds may be \texttt{.onion} Tor hidden-service
-addresses. When the node detects an \texttt{.onion} seed in its
-configured seed list, it automatically enables SOCKS5 tunneling
-through a local Tor daemon (default \texttt{127.0.0.1:9050}). Nodes
-that cannot reach any seed (e.g., no Tor daemon, or the operator's
-hidden service is down) start in solo-bootstrap mode with zero
-outbound peers, accepting inbound connections and mining blocks
-locally, so the chain can bootstrap from a single machine.
+Blocks travel as compact blocks \cite{bip152}. A compact block carries the header,
+the coinbase and a short id for each transaction. The receiver rebuilds the
+block from its own pool. A peer that cannot take compact blocks receives
+erasure-coded shards, and enough shards rebuild the block.
 
-\subsection{Gossip and DoS Protection}
+\subsection{Transaction Relay}
 
-Transactions and blocks propagate by gossip. Each node maintains an
-LRU-bounded ``seen'' cache of transaction IDs and block hashes
-(evicting the oldest entry when the cap is exceeded) to prevent
-memory-exhaustion DoS. Per-peer rate limits bound both the number of
-messages per window and the total bytes per window. Message
-deduplication uses Blake3-keyed filters rather than the Bloom filters
-used by Bitcoin, for consistency with the rest of the hash stack.
+% dandelionpp: stem phase then fluff; embargo timer.
+Transactions travel by Dandelion++ \cite{dandelionpp}. A node first passes
+its own transaction to one of two outbound stem peers and holds it under
+an embargo of 20 to 40~seconds. If the transaction has not appeared in
+public when the embargo ends, the node broadcasts it itself. Until then
+the node keeps it out of its public pool, its replies to clients and its
+own blocks. With Tor on, the node broadcasts its own transactions only
+over outbound links, since an inbound peer may know its real address.
 
-\section{Comparison with Existing Privacy Chains}
+\subsection{Eclipse Resistance}
+
+% heilman: countermeasures "Feeler Connections" and "Anchor connections".
+% blockrelayonly: two additional outbound block-relay-only connections.
+An eclipse attacker tries to fill all of a node's connections. Heilman et al.
+proposed anchor and feeler connections against it \cite{heilman}. After a restart, a node first redials two anchor peers it
+knew to be good. Every two minutes it tests an untried address with a
+short feeler connection. Like Bitcoin Core, it keeps two extra outbound
+peers that relay blocks only, never transactions or addresses
+\cite{blockrelayonly}. Caps per network group limit how many peers one
+address range can supply.
+
+\subsection{Tor}
+
+% tor: onion services hide the server's address.
+The desktop application can run a Tor onion service \cite{tor}. Inbound
+onion streams reach the node's own peer port through the loopback
+interface, so the peer layer itself needs no change. The onion address
+stays stable across restarts, and mainnet and testnet never share one.
+
+\section{Storage and Synchronization}
+\label{sec:storage}
+
+\subsection{State}
+
+Account state lives in a sparse Merkle tree, and every block header
+commits to its root. The tree stores only branch nodes with two non-empty
+children. So $N$ accounts take $N$ rows on disk, and the root stays the
+same as for the full tree. Registered public keys are leaves of the same
+tree. A node checks every record it reads from disk against its parent's
+hash, so damaged storage causes an error, never a wrong root.
+
+\subsection{Pruning and Shared History}
+
+% moneropruning: 1/8 stripes; recent blocks kept in full.
+Nodes prune by default. A node keeps at least the last two days of
+blocks, and more if they fit a 20~GB budget. Older bodies are cut to their
+headers. Pruning nodes share the older history between them, as Monero's
+pruned nodes do \cite{moneropruning}.
+
+History is cut into spans of 1,024 blocks, and each node draws an 8-bit
+stripe $s$ at random. At level $k$, it keeps span $i$ only if
+$i \equiv s \pmod{2^k}$. The level rises until the spans it keeps fit in
+the half of the budget left after the newest blocks. A node announces its stripe, so a syncing peer
+can ask a node that holds each block.
+
+Every block's shielded outputs are kept for good, about 2.2~KB each, even
+on pruned nodes. A restored wallet can therefore always find its notes. An
+archive node keeps every block and serves the block explorer.
+
+\subsection{Synchronization}
+
+% assumevalid: Bitcoin Core 0.14.0 release notes; assumeutxo: design notes.
+A syncing node sends a locator of its block hashes, dense near the tip,
+and the peer serves blocks from the fork point. A release may pin one
+block as assumed valid, as Bitcoin Core does \cite{assumevalid}. Blocks on
+the verified header chain to that block skip signature and proof checks.
+Every other check, execution included, still runs.
+
+A node may also start
+from a snapshot of the state. It accepts only the snapshot that its release
+pins, as in Bitcoin Core's assumeutxo \cite{assumeutxo}. Each snapshot
+entry is proven against the pinned block's state root.
+
+\subsection{Checking the Node}
+
+The command-line wallet checks the node it uses against proof-of-work.
+It verifies the node's headers with the node's own rules and refuses a
+chain with less than the release's minimum work. It also rebuilds the
+commitment tree from the notes it scans and compares the root with one
+proven against the verified tip's state. A dishonest node can still hide
+a payment or show an old tip. It cannot invent a payment without
+out-mining the network.
+
+\section{Comparison}
 \label{sec:comparison}
 
-The two dominant privacy-preserving L1s today are Monero
-\cite{monero} and Zcash \cite{zcash}. Both provide strong
-transaction privacy but differ from CypherCoin in important ways.
+Table~\ref{tab:comparison} compares CypherCoin with Bitcoin, Monero and
+Zcash. Monero hides senders with ring signatures and receivers with
+one-time addresses \cite{cryptonote}, and its privacy is mandatory for
+every transaction \cite{moneroringct}. Its range proofs need no trusted
+setup \cite{monerobulletproofs}. Zcash makes privacy optional, and its
+Sapling proofs use Groth16 \cite{groth16} with parameters from a setup
+ceremony \cite{zcashspec}. Its Orchard proofs use Halo~2 and need no setup
+\cite{bgh2019}. In all three chains, signatures rest on elliptic curves.
 
-\textbf{Monero} uses ring signatures (confidential sender), stealth
-addresses (confidential receiver), and RingCT with Bulletproofs
-(confidential amounts). Privacy is mandatory for every transaction,
-which maximizes the anonymity set but prevents selective disclosure
-(auditable transactions, regulatory reporting). Monero's signatures
-are Ed25519-based and therefore vulnerable to Shor's algorithm.
+CypherCoin pays for its quantum security in size. A transparent
+transaction is about 4.8~KB and a shielded one about 167~KB. Optional
+privacy also yields a smaller anonymity set than Monero's mandatory
+privacy. Billing a shielded transaction like a transparent one is meant to
+make privacy the normal choice.
 
-\textbf{Zcash} uses zk-SNARKs to implement a Zcash-style note model.
-The original Sprout and Sapling pools required trusted-setup
-ceremonies; the newer Orchard pool \cite{halo2} avoids this using
-Halo2's recursive proof system. Zcash allows optional privacy (users
-choose transparent vs shielded), but the curve choice (Jubjub,
-Pallas/Vesta) is not post-quantum.
-
-\textbf{CypherCoin} combines lessons from both: optional privacy
-(like Zcash, allowing selective disclosure for compliance uses),
-with transparent STARK proofs (like the newest Halo2 approach, no
-trusted setup), and, uniquely in this trio, full post-quantum
-signatures. The tradeoff is proof size ($\approx 100$~KB STARKs vs
-$\approx 200$-byte SNARKs) and the smaller anonymity set that
-opt-in privacy produces vs Monero's mandatory privacy.
-Table~\ref{tab:comparison} summarizes the differences.
-
+% Sources: Bitcoin [nakamoto2008, bip340]; Monero [moneroed25519, randomx,
+% moneroringct, cryptonote, monerobulletproofs]; Zcash [zcashspec Sec. 5.4,
+% 5.4.7, 7.7.1, 5.8, 4.1; bgh2019].
 \begin{table*}[!t]
-\caption{Comparison with Monero and Zcash}
+\caption{Comparison with Bitcoin, Monero and Zcash}
 \label{tab:comparison}
 \centering
-\begin{tabular}{llll}
+\begin{tabular}{lllll}
 \toprule
-Property & Monero & Zcash & CypherCoin \\
+ & Bitcoin & Monero & Zcash & CypherCoin \\
 \midrule
-Signature scheme & Ed25519 & Ed25519/Jubjub & ML-DSA-87 \\
-Post-quantum sigs & no & no & \textbf{yes} \\
-Privacy default & mandatory & opt-in & opt-in \\
-ZK scheme & Bulletproofs & SNARKs (Groth16/Halo2) & STARKs \\
-Trusted setup & no & historical (Sprout/Sapling) & no \\
-PQ-safe ZK & no & partial (Halo2) & \textbf{yes} \\
-Fee burning & no & no & no \\
+Signatures & ECDSA, Schnorr (secp256k1) & Ed25519-based & ECDSA, RedJubjub, RedPallas & ML-DSA-87 \\
+Post-quantum signatures & no & no & no & yes \\
+Proof-of-work & SHA-256 & RandomX & Equihash & RandomX \\
+Privacy & none & mandatory & optional & optional \\
+Hiding proofs & none & ring signatures, range proofs & Groth16, Halo~2 & STARK (Plonky3) \\
+Trusted setup & none & none & Sapling only & none \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -575,70 +852,41 @@ Fee burning & no & no & no \\
 \section{Security Model}
 \label{sec:security}
 
-We summarize the protocol's security assumptions and known mitigations.
-Each item below corresponds to a concrete implementation in the
-reference codebase.
+\textbf{Quantum attacker.} Signatures rest on ML-DSA-87 and note
+encryption on ML-KEM-1024, both at NIST category~5. Hashes give at least
+128-bit preimage security under Grover's search and 85-bit collision
+security for addresses. The STARK parameters target 128-bit soundness
+against a quantum attacker.
 
-\textbf{Quantum adversary:} Against Shor's algorithm \cite{shor},
-ML-DSA-87 provides NIST Level~5 security ($\geq$128-bit post-quantum).
-Against Grover's algorithm \cite{grover}, Blake3 preimage resistance
-drops from $2^{256}$ to $2^{128}$, still well above the 128-bit
-target. Against BHT \cite{bht} collision, the 256-bit address hash
-degrades to $2^{85}$, matching the signature scheme's quantum
-security level so no address-level weak link is introduced.
+\textbf{Double spends and reorganizations.} An attacker needs most of the
+hashrate. The 100-block reorganization limit bounds the damage, and
+rewards stay locked longer than that limit. A deeper fork with proven
+greater work halts the node, which then waits for its operator.
 
-\textbf{Cross-chain replay:} Signed transaction data includes
-$\mathsf{chain\_id}$; the same signature cannot validate on another
-network. Same-chain replay is prevented by a persistent \texttt{tx\_id}
-index that rejects any transaction whose ID has previously appeared
-in the chain.
+\textbf{Inflation.} Every block must keep transparent balances plus the
+shielded pool equal to the minted supply. A forged proof would still have
+to pass that check.
 
-\textbf{Mempool denial of service:} Fee computation on the
-mempool-accept path uses \texttt{checked\_mul}. An adversarial peer
-sending $\mathsf{max\_fee} = 2^{64}-1$ triggers an immediate
-rejection plus a peer-reputation penalty, rather than panicking a
-debug build or silently wrapping under release.
+\textbf{Denial of service.} Lanes, output caps and state caps bound every
+block, and decoders never allocate more than their input. Nodes check
+cheap rules before signatures and nullifiers before proofs.
 
-\textbf{Clock skew:} All timestamp reads use a safe helper that
-returns \texttt{Duration::ZERO} and logs a warning on
-\texttt{SystemTime} error, rather than panicking. A node with a
-misconfigured clock remains online (its transactions may be rejected
-by other nodes for staleness, but the node itself stays up and
-syncs).
-
-\textbf{Storage corruption:} Hot-path storage reads (\texttt{add\_block},
-\texttt{send\_handshake}, \texttt{sync\_blockchain}) use the fallible
-\texttt{try\_get\_latest\_block()} accessor, which returns a
-\texttt{PersistenceError} on transient RocksDB failure. A brief I/O
-stall produces a handshake or sync error, not a node crash.
-
-\textbf{In-memory secret hygiene:} Long-lived secrets
-(\texttt{PqcKeyPair.secret\_key}, \texttt{Wallet.mnemonic\_phrase},
-and \texttt{Wallet.master\_seed}) are marked \texttt{ZeroizeOnDrop}
-(or have a manual \texttt{Drop} impl calling \texttt{zeroize()}),
-ensuring recoverable memory pages do not contain recoverable key
-material after the struct is dropped.
-
-\textbf{Address format:} The Bech32m BCH checksum detects all
-$\leq 4$-character typos and, because the HRP is structurally part
-of the checksum, cross-network addresses fail to decode rather than
-silently accepting as ``valid on the other chain''.
+\textbf{Limits of privacy.} Fees, batch sizes and timing are public. A
+node serving a wallet's scans learns which notes it spends, so a wallet
+should use its own node. Transport encryption does not stop an active
+attacker on the path. The STARK construction still needs an independent
+external audit.
 
 \section{Conclusion}
 
-CypherCoin extends the Bitcoin proof-of-work model \cite{nakamoto2008}
-with four material substitutions aimed at a specific niche: a chain
-that remains secure and operational across the transition to quantum
-computing, without any post-hoc signature migration. The substitutions
-are ML-DSA-87 for ECDSA, full-hash Bech32m for truncated Base58Check,
-transparent STARK proofs for the privacy layer, and LWMA for the
-difficulty retarget. Combined with a non-burning fee market and a
-supply issued entirely through mining with no premine or reserved
-allocation, the resulting protocol targets a single use case well:
-private, post-quantum money for holders who value credible
-cryptography over programmability — a niche today served either by
-chains whose cryptography will eventually be broken by quantum
-adversaries, or not served at all.
+CypherCoin keeps Bitcoin's proof-of-work model and fixed supply and
+replaces the parts a quantum computer would break. ML-DSA-87 signs
+transactions, and ML-KEM-1024 seals notes and secures peer connections.
+Every shielded transaction carries a STARK that needs no trusted setup.
+Two fixed lanes keep shielded and transparent fees apart, and miners
+receive every fee from a supply issued only by mining. The result is
+private money whose security does not rest on problems that quantum
+computers solve.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

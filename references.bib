@@ -1,183 +1,449 @@
-% CypherCoin whitepaper bibliography
-% Processed by BibTeX with IEEEtran.bst via latexmk
+% CypherCoin whitepaper bibliography.
+% Processed by BibTeX with IEEEtran.bst via latexmk.
+% Every entry was checked against its source on 2026-11-25; the comment above
+% each entry says where the cited claim is supported.
 
+% Sec. 4 and 5 ("longest chain ... greatest proof-of-work"); Sec. 4 (SHA-256).
 @misc{nakamoto2008,
   author       = {Satoshi Nakamoto},
-  title        = {{Bitcoin: A Peer-to-Peer Electronic Cash System}},
+  title        = {Bitcoin: A Peer-to-Peer Electronic Cash System},
   year         = {2008},
+  howpublished = {White paper},
   url          = {https://bitcoin.org/bitcoin.pdf}
 }
 
-@misc{fips204,
+% Introduction (derived from CRYSTALS-Dilithium); Sec. 3.4 (MLWE and
+% SelfTargetMSIS); Sec. 3.6.1 (category 5); Table 2 (key and signature sizes).
+@techreport{fips204,
   author       = {{National Institute of Standards and Technology}},
-  title        = {{FIPS 204: Module-Lattice-Based Digital Signature Standard}},
-  year         = {2024},
+  title        = {Module-Lattice-Based Digital Signature Standard},
   institution  = {U.S. Department of Commerce},
-  url          = {https://csrc.nist.gov/pubs/fips/204/final}
+  type         = {Federal Information Processing Standards Publication},
+  number       = {FIPS 204},
+  year         = {2024},
+  month        = aug,
+  doi          = {10.6028/NIST.FIPS.204}
 }
 
+% Sec. 8 and Table 3 (ML-KEM-1024 sizes, security category 5).
+@techreport{fips203,
+  author       = {{National Institute of Standards and Technology}},
+  title        = {Module-Lattice-Based Key-Encapsulation Mechanism Standard},
+  institution  = {U.S. Department of Commerce},
+  type         = {Federal Information Processing Standards Publication},
+  number       = {FIPS 203},
+  year         = {2024},
+  month        = aug,
+  doi          = {10.6028/NIST.FIPS.203}
+}
+
+% Cited only as the scheme ML-DSA derives from (FIPS 204, Introduction).
 @article{dilithium,
   author       = {L\'{e}o Ducas and Eike Kiltz and Tancr\`{e}de Lepoint
                   and Vadim Lyubashevsky and Peter Schwabe and Gregor Seiler
                   and Damien Stehl\'{e}},
-  title        = {{CRYSTALS-Dilithium: A Lattice-Based Digital Signature Scheme}},
+  title        = {{CRYSTALS-Dilithium}: A Lattice-Based Digital Signature Scheme},
   journal      = {IACR Transactions on Cryptographic Hardware and Embedded Systems},
-  year         = {2018},
   volume       = {2018},
   number       = {1},
   pages        = {238--268},
-  url          = {https://eprint.iacr.org/2017/633}
+  year         = {2018},
+  doi          = {10.46586/tches.v2018.i1.238-268}
 }
 
+% Abstract (efficient quantum algorithms for factoring and discrete logarithms).
 @article{shor,
   author       = {Peter W. Shor},
-  title        = {{Polynomial-Time Algorithms for Prime Factorization and
-                   Discrete Logarithms on a Quantum Computer}},
+  title        = {Polynomial-Time Algorithms for Prime Factorization and
+                  Discrete Logarithms on a Quantum Computer},
   journal      = {SIAM Journal on Computing},
   volume       = {26},
   number       = {5},
   pages        = {1484--1509},
-  year         = {1997}
+  year         = {1997},
+  doi          = {10.1137/S0097539795293172}
 }
 
+% Abstract ("obtained in only O(sqrt(N)) steps").
 @inproceedings{grover,
   author       = {Lov K. Grover},
-  title        = {{A Fast Quantum Mechanical Algorithm for Database Search}},
-  booktitle    = {{Proceedings of the 28th Annual ACM Symposium on Theory of Computing (STOC)}},
+  title        = {A Fast Quantum Mechanical Algorithm for Database Search},
+  booktitle    = {Proc. 28th Annual ACM Symposium on Theory of Computing (STOC)},
+  pages        = {212--219},
   year         = {1996},
-  pages        = {212--219}
+  doi          = {10.1145/237814.237866}
 }
 
-@article{bht,
-  author       = {Gilles Brassard and Peter H\o{}yer and Alain Tapp},
-  title        = {{Quantum Cryptanalysis of Hash and Claw-Free Functions}},
-  journal      = {ACM SIGACT News},
-  volume       = {28},
-  number       = {2},
-  pages        = {14--19},
-  year         = {1997}
+% Abstract (collision in an r-to-one function in O((N/r)^(1/3)) evaluations).
+@inproceedings{bht,
+  author       = {Gilles Brassard and Peter H{\o}yer and Alain Tapp},
+  title        = {Quantum Cryptanalysis of Hash and Claw-Free Functions},
+  booktitle    = {LATIN'98: Theoretical Informatics},
+  series       = {Lecture Notes in Computer Science},
+  volume       = {1380},
+  pages        = {163--169},
+  publisher    = {Springer},
+  year         = {1998},
+  doi          = {10.1007/BFb0054319}
 }
 
-@misc{bip173,
-  author       = {Pieter Wuille and Greg Maxwell},
-  title        = {{BIP 173: Base32 Address Format for Native V0-16 Witness Outputs}},
-  year         = {2017},
-  howpublished = {Bitcoin Improvement Proposal},
-  url          = {https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki}
-}
-
-@misc{bip350,
-  author       = {Pieter Wuille},
-  title        = {{BIP 350: Bech32m Format for v1+ Witness Addresses}},
-  year         = {2020},
-  howpublished = {Bitcoin Improvement Proposal},
-  url          = {https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki}
-}
-
+% Sec. 1 (256-bit default output); Sec. 4.1 (128-bit security for all goals).
 @misc{blake3,
   author       = {Jack O'Connor and Jean-Philippe Aumasson and Samuel Neves
                   and Zooko Wilcox-O'Hearn},
-  title        = {{BLAKE3: One Function, Fast Everywhere}},
+  title        = {{BLAKE3}: One Function, Fast Everywhere},
   year         = {2020},
-  howpublished = {Specification v1.0},
+  howpublished = {Specification},
   url          = {https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf}
 }
 
+% Sec. 2.8 (AEAD with a 256-bit key and a 96-bit nonce).
+@techreport{rfc8439,
+  author       = {Yoav Nir and Adam Langley},
+  title        = {{ChaCha20} and {Poly1305} for {IETF} Protocols},
+  institution  = {IETF},
+  type         = {RFC},
+  number       = {8439},
+  year         = {2018},
+  month        = jun,
+  doi          = {10.17487/RFC8439}
+}
+
+% Abstract ("arithmetization-oriented hash functions").
+@misc{rescueprime,
+  author       = {Alan Szepieniec and Tomer Ashur and Siemen Dhooghe},
+  title        = {Rescue-Prime: A Standard Specification ({SoK})},
+  howpublished = {Cryptology ePrint Archive, Paper 2020/1143},
+  year         = {2020},
+  url          = {https://eprint.iacr.org/2020/1143}
+}
+
+% docs.rs winter-crypto 0.10.2, struct Rp64_256 (modulus 2^64 - 2^32 + 1,
+% state width 12, 256-bit digest).
+@misc{winterfell,
+  author       = {{Winterfell contributors}},
+  title        = {Winterfell: {winter-crypto} 0.10.2, {Rp64\_256} hash function},
+  year         = {2024},
+  url          = {https://docs.rs/winter-crypto/0.10.2/winter_crypto/hashers/struct.Rp64_256.html}
+}
+
+% Abstract ("the first realization of a transparent ZK system (ZK-STARK)").
 @misc{starks,
   author       = {Eli Ben-Sasson and Iddo Bentov and Yinon Horesh and Michael Riabzev},
-  title        = {{Scalable, Transparent, and Post-Quantum Secure Computational Integrity}},
+  title        = {Scalable, Transparent, and Post-Quantum Secure Computational Integrity},
+  howpublished = {Cryptology ePrint Archive, Paper 2018/046},
   year         = {2018},
-  howpublished = {IACR Cryptology ePrint Archive, Report 2018/046},
   url          = {https://eprint.iacr.org/2018/046}
 }
 
-@misc{winterfell,
-  author       = {{Facebook Novi}},
-  title        = {{Winterfell: A Distributed STARK Prover}},
-  year         = {2021},
-  url          = {https://github.com/facebook/winterfell}
+% Abstract ("we call it the Fast RS IOPP (FRI)").
+@inproceedings{fri,
+  author       = {Eli Ben-Sasson and Iddo Bentov and Yinon Horesh and Michael Riabzev},
+  title        = {Fast {Reed-Solomon} Interactive Oracle Proofs of Proximity},
+  booktitle    = {45th International Colloquium on Automata, Languages, and
+                  Programming (ICALP 2018)},
+  series       = {LIPIcs},
+  volume       = {107},
+  pages        = {14:1--14:17},
+  year         = {2018},
+  doi          = {10.4230/LIPIcs.ICALP.2018.14}
 }
 
-@misc{zcash,
-  author       = {Daira Hopwood and Sean Bowe and Taylor Hornby and Nathan Wilcox},
-  title        = {{Zcash Protocol Specification}},
-  howpublished = {Electric Coin Company},
-  year         = {2016},
+% README (toolkit for polynomial IOPs, Goldilocks field); docs.rs p3-fri 0.8.0
+% HidingFriPcs and p3-merkle-tree 0.8.0 MerkleTreeHidingMmcs (hiding mode).
+@misc{plonky3,
+  author       = {{Plonky3 contributors}},
+  title        = {Plonky3: A Toolkit for Polynomial {IOPs}, version 0.8.0},
+  year         = {2026},
+  url          = {https://github.com/Plonky3/Plonky3}
+}
+
+% Version 2026.9.1-49-ga389d2 [NU7]. Sec. 3.2.2-3.2.3 (note commitments,
+% nullifiers); Sec. 5.4 (ECDSA on secp256k1); Sec. 5.4.7 (RedJubjub,
+% RedPallas); Sec. 5.4.10.2 and 5.8 (Groth16, parameters from a multi-party
+% computation); Sec. 5.4.10.3 and 4.1 (Halo 2, no parameter files);
+% Sec. 7.7.1 (Equihash); Sec. 7.8 (slow start).
+@misc{zcashspec,
+  author       = {Daira-Emma Hopwood and Sean Bowe and Taylor Hornby and Nathan Wilcox},
+  title        = {Zcash Protocol Specification, Version 2026.9.1 {[NU7]}},
+  year         = {2026},
+  month        = nov,
   url          = {https://zips.z.cash/protocol/protocol.pdf}
 }
 
-@inproceedings{wasm,
-  author       = {Andreas Haas and Andreas Rossberg and Derek L. Schuff
-                  and Ben L. Titzer and Michael Holman and Dan Gohman
-                  and Luke Wagner and Alon Zakai and J. F. Bastien},
-  title        = {{Bringing the Web up to Speed with WebAssembly}},
-  booktitle    = {{Proceedings of PLDI 2017}},
-  year         = {2017},
-  pages        = {185--200}
+% Abstract ("a proof is only 3 group elements"); pairing-based, per the title.
+@inproceedings{groth16,
+  author       = {Jens Groth},
+  title        = {On the Size of Pairing-Based Non-interactive Arguments},
+  booktitle    = {Advances in Cryptology -- EUROCRYPT 2016},
+  series       = {Lecture Notes in Computer Science},
+  pages        = {305--326},
+  publisher    = {Springer},
+  year         = {2016},
+  doi          = {10.1007/978-3-662-49896-5_11}
 }
 
-@misc{wasmer,
-  author       = {{Wasmer Inc.}},
-  title        = {{Wasmer: The Universal WebAssembly Runtime}},
-  url          = {https://wasmer.io}
+% Title and abstract (recursive proof composition without a trusted setup;
+% the basis of Halo 2).
+@misc{bgh2019,
+  author       = {Sean Bowe and Jack Grigg and Daira Hopwood},
+  title        = {Recursive Proof Composition without a Trusted Setup},
+  howpublished = {Cryptology ePrint Archive, Paper 2019/1021},
+  year         = {2019},
+  url          = {https://eprint.iacr.org/2019/1021}
 }
 
+% Revision 1. Fee formula; Motivation (1,100-output transactions paying the
+% fee of a 2-output transaction).
+@misc{zip317,
+  author       = {Aditya Bharadwaj and Daira-Emma Hopwood and Kris Nuttycombe
+                  and Jack Grigg},
+  title        = {{ZIP} 317: Proportional Transfer Fee Mechanism},
+  year         = {2022},
+  url          = {https://zips.z.cash/zip-0317}
+}
+
+% Specification (invalid in a block of height greater than nExpiryHeight).
+@misc{zip203,
+  author       = {Jay Graber and Daira-Emma Hopwood},
+  title        = {{ZIP} 203: Transaction Expiry},
+  year         = {2018},
+  url          = {https://zips.z.cash/zip-0203}
+}
+
+% Abstract (coinbase funds mined to Sapling, later Orchard, addresses);
+% deployed with the Heartwood network upgrade.
+@misc{zip213,
+  author       = {Jack Grigg},
+  title        = {{ZIP} 213: Shielded Coinbase},
+  year         = {2019},
+  url          = {https://zips.z.cash/zip-0213}
+}
+
+% Internal key derivation "for internal operations such as change".
+@misc{zip32,
+  author       = {Jack Grigg and Daira-Emma Hopwood},
+  title        = {{ZIP} 32: Shielded Hierarchical Deterministic Wallets},
+  year         = {2018},
+  url          = {https://zips.z.cash/zip-0032}
+}
+
+% "A holder of the external IVK cannot derive the internal IVK".
+@misc{zip316,
+  author       = {Daira-Emma Hopwood and Nathan Wilcox and Jack Grigg and Sean Bowe
+                  and Kris Nuttycombe and Greg Pfeil and Ying Tong Lai},
+  title        = {{ZIP} 316: Unified Addresses and Unified Viewing Keys},
+  year         = {2021},
+  url          = {https://zips.z.cash/zip-0316}
+}
+
+% Table in "Generating the mnemonic" (256 bits of entropy, 24 words).
 @misc{bip39,
-  author       = {Marek Palatinus and Pavol Rusnak},
-  title        = {{BIP 39: Mnemonic Code for Generating Deterministic Keys}},
+  author       = {Marek Palatinus and Pavol Rusnak and Aaron Voisine and Sean Bowe},
+  title        = {{BIP} 39: Mnemonic Code for Generating Deterministic Keys},
   year         = {2013},
-  howpublished = {Bitcoin Improvement Proposal},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki}
 }
 
-@misc{eip1559,
-  author       = {Vitalik Buterin and Eric Conner and Rick Dudley
-                  and Matthew Slipper and Ian Norden and Abdelhamid Bakhta},
-  title        = {{EIP-1559: Fee Market Change for ETH 1.0 Chain}},
-  year         = {2019},
-  howpublished = {Ethereum Improvement Proposal},
-  url          = {https://eips.ethereum.org/EIPS/eip-1559}
+% P2WPKH: "The HASH160 of the public key must match the 20-byte witness program".
+@misc{bip141,
+  author       = {Eric Lombrozo and Johnson Lau and Pieter Wuille},
+  title        = {{BIP} 141: Segregated Witness (Consensus Layer)},
+  year         = {2015},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki}
 }
 
-@misc{lwma,
-  author       = {Scott Roberts ({Zawy})},
-  title        = {{LWMA Difficulty Algorithm}},
+% "guarantees detection of any error affecting at most 4 characters"; the
+% human-readable part is fed into the checksum.
+@misc{bip173,
+  author       = {Pieter Wuille and Greg Maxwell},
+  title        = {{BIP} 173: Base32 Address Format for Native v0-16 Witness Outputs},
   year         = {2017},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki}
+}
+
+% Replaces the checksum constant 1 with 0x2bc830a3.
+@misc{bip350,
+  author       = {Pieter Wuille},
+  title        = {{BIP} 350: Bech32m Format for v1+ Witness Addresses},
+  year         = {2020},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki}
+}
+
+% Abstract (Schnorr signatures over secp256k1, replacing ECDSA over secp256k1).
+@misc{bip340,
+  author       = {Pieter Wuille and Jonas Nick and Tim Ruffing},
+  title        = {{BIP} 340: Schnorr Signatures for secp256k1},
+  year         = {2020},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki}
+}
+
+% Abstract ("median of the last 11 blocks").
+@misc{bip113,
+  author       = {Thomas Kerin and Mark Friedenbach},
+  title        = {{BIP} 113: Median Time-Past as Endpoint for Lock-Time Calculations},
+  year         = {2015},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0113.mediawiki}
+}
+
+% Signalling by a version bit; threshold 1916 of 2016 blocks; ACTIVE one
+% retarget period after LOCKED_IN.
+@misc{bip9,
+  author       = {Pieter Wuille and Peter Todd and Greg Maxwell and Rusty Russell},
+  title        = {{BIP} 9: Version Bits with Timeout and Delay},
+  year         = {2015},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0009.mediawiki}
+}
+
+% Short transaction ids; receivers rebuild from their mempool.
+@misc{bip152,
+  author       = {Matt Corallo},
+  title        = {{BIP} 152: Compact Block Relay},
+  year         = {2016},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0152.mediawiki}
+}
+
+% secp256k1 ECDH with ElligatorSwift and ChaCha20-Poly1305; "unauthenticated,
+% opportunistic transport encryption".
+@misc{bip324,
+  author       = {Dhruv Mehta and Tim Ruffing and Jonas Schnelli and Pieter Wuille},
+  title        = {{BIP} 324: Version 2 {P2P} Encrypted Transport Protocol},
+  year         = {2019},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0324.mediawiki}
+}
+
+% "Introduction of assumed-valid blocks": skip script checks for ancestors of
+% the assumed-valid block.
+@misc{assumevalid,
+  author       = {{Bitcoin Core developers}},
+  title        = {Bitcoin Core 0.14.0 Release Notes: Introduction of Assumed-Valid Blocks},
+  year         = {2017},
+  url          = {https://github.com/bitcoin/bitcoin/blob/master/doc/release-notes/release-notes-0.14.0.md}
+}
+
+% Snapshot UTXO hash checked against a value compiled into the source.
+@misc{assumeutxo,
+  author       = {{Bitcoin Core developers}},
+  title        = {assumeutxo Design},
+  howpublished = {Bitcoin Core documentation, doc/design/assumeutxo.md},
+  url          = {https://github.com/bitcoin/bitcoin/blob/master/doc/design/assumeutxo.md}
+}
+
+% Countermeasures 4 ("Feeler Connections") and 5 ("Anchor connections").
+@inproceedings{heilman,
+  author       = {Ethan Heilman and Alison Kendler and Aviv Zohar and Sharon Goldberg},
+  title        = {Eclipse Attacks on {Bitcoin's} Peer-to-Peer Network},
+  booktitle    = {24th USENIX Security Symposium},
+  pages        = {129--144},
+  year         = {2015},
+  url          = {https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/heilman}
+}
+
+% "2 additional outbound connections that are only used for block relay".
+@misc{blockrelayonly,
+  author       = {Suhas Daftuar},
+  title        = {p2p: Add 2 Outbound Block-Relay-Only Connections},
+  howpublished = {Bitcoin Core pull request 15759},
+  year         = {2019},
+  url          = {https://github.com/bitcoin/bitcoin/pull/15759}
+}
+
+% Sec. 4.3 (one-time keys, ring signatures); Sec. 4.4 (key images).
+@misc{cryptonote,
+  author       = {Nicolas van Saberhagen},
+  title        = {{CryptoNote} v 2.0},
+  year         = {2013},
+  howpublished = {White paper},
+  url          = {https://web.archive.org/web/20191231054446/https://cryptonote.org/whitepaper.pdf}
+}
+
+% "After September 2017, this feature became mandatory for all transactions".
+@misc{moneroringct,
+  author       = {{The Monero Project}},
+  title        = {Moneropedia: {RingCT}},
+  url          = {https://www.getmonero.org/resources/moneropedia/ringCT.html}
+}
+
+% "require no trusted setup".
+@misc{monerobulletproofs,
+  author       = {{The Monero Project}},
+  title        = {Moneropedia: Bulletproofs},
+  url          = {https://www.getmonero.org/resources/moneropedia/bulletproofs.html}
+}
+
+% src/crypto/crypto-ops.h ("Ed25519 point in compressed Y representation").
+@misc{moneroed25519,
+  author       = {{The Monero Project}},
+  title        = {Monero Source Code: src/crypto/crypto-ops.h},
+  url          = {https://github.com/monero-project/monero/blob/master/src/crypto/crypto-ops.h}
+}
+
+% src/cryptonote_config.h (CRYPTONOTE_PRUNING_LOG_STRIPES 3, stripe size 4096,
+% tip blocks 5500); src/common/pruning.h (pruning seed with the stripe).
+@misc{moneropruning,
+  author       = {{The Monero Project}},
+  title        = {Monero Source Code: src/common/pruning.h and src/cryptonote\_config.h},
+  url          = {https://github.com/monero-project/monero/blob/master/src/common/pruning.h}
+}
+
+% README ("optimized for general-purpose CPUs"; fast mode 2080 MiB).
+@misc{randomx,
+  author       = {{tevador and contributors}},
+  title        = {{RandomX}: A Proof-of-Work Algorithm Optimized for General-Purpose {CPUs}},
+  year         = {2019},
+  url          = {https://github.com/tevador/RandomX}
+}
+
+% LWMA: average difficulty times target over the linearly weighted average of
+% solve times.
+@misc{lwma,
+  author       = {{zawy12}},
+  title        = {{LWMA} Difficulty Algorithm},
+  howpublished = {GitHub issue, zawy12/difficulty-algorithms 3},
   url          = {https://github.com/zawy12/difficulty-algorithms/issues/3}
 }
 
+% BASE_FEE_MAX_CHANGE_DENOMINATOR = 8; "The base fee per gas is burned".
+@misc{eip1559,
+  author       = {Vitalik Buterin and Eric Conner and Rick Dudley and Matthew Slipper
+                  and Ian Norden and Abdelhamid Bakhta},
+  title        = {{EIP-1559}: Fee Market Change for {ETH} 1.0 Chain},
+  year         = {2019},
+  url          = {https://eips.ethereum.org/EIPS/eip-1559}
+}
+
+% Stem and fluff phases; Sec. 4.4 (timer: broadcast if not seen again).
+@article{dandelionpp,
+  author       = {Giulia Fanti and Shaileshh Bojja Venkatakrishnan and Surya Bakshi
+                  and Bradley Denby and Shruti Bhargava and Andrew Miller
+                  and Pramod Viswanath},
+  title        = {{Dandelion++}: Lightweight Cryptocurrency Networking with Formal
+                  Anonymity Guarantees},
+  journal      = {Proc. ACM on Measurement and Analysis of Computing Systems},
+  volume       = {2},
+  number       = {2},
+  pages        = {29:1--29:35},
+  year         = {2018},
+  doi          = {10.1145/3224424}
+}
+
+% Location-hidden services offer a TCP service "without revealing his IP address".
 @inproceedings{tor,
   author       = {Roger Dingledine and Nick Mathewson and Paul Syverson},
-  title        = {{Tor: The Second-Generation Onion Router}},
-  booktitle    = {{Proceedings of the 13th USENIX Security Symposium}},
-  year         = {2004}
+  title        = {Tor: The Second-Generation Onion Router},
+  booktitle    = {13th USENIX Security Symposium},
+  year         = {2004},
+  url          = {https://www.usenix.org/conference/13th-usenix-security-symposium/tor-second-generation-onion-router}
 }
 
-@misc{x402,
-  author       = {{Coinbase}},
-  title        = {{X402: HTTP 402 Payment Protocol for Autonomous Agents}},
-  url          = {https://www.x402.org}
-}
-
-@misc{monero,
-  author       = {Nicolas van Saberhagen},
-  title        = {{CryptoNote v~2.0}},
-  year         = {2013},
-  howpublished = {CryptoNote whitepaper},
-  url          = {https://cryptonote.org/whitepaper.pdf}
-}
-
-@inproceedings{groth16,
-  author       = {Jens Groth},
-  title        = {{On the Size of Pairing-Based Non-Interactive Arguments}},
-  booktitle    = {{EUROCRYPT 2016}},
-  year         = {2016},
-  url          = {https://eprint.iacr.org/2016/260}
-}
-
-@misc{halo2,
-  author       = {Daira Hopwood and Sean Bowe and {Zcash Foundation}},
-  title        = {{The Halo2 Book}},
-  year         = {2022},
-  url          = {https://zcash.github.io/halo2/}
+% The selfish-mining threshold falls with the attacker's propagation advantage
+% gamma (1/3 at gamma = 0, near zero for a well-connected pool).
+@inproceedings{eyal,
+  author       = {Ittay Eyal and Emin G{\"u}n Sirer},
+  title        = {Majority Is Not Enough: {Bitcoin} Mining Is Vulnerable},
+  booktitle    = {Financial Cryptography and Data Security (FC 2014)},
+  pages        = {436--454},
+  publisher    = {Springer},
+  year         = {2014},
+  doi          = {10.1007/978-3-662-45472-5_28}
 }
