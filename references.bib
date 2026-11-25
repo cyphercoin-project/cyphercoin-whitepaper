@@ -538,3 +538,95 @@
   year         = {2019},
   doi          = {10.48550/arXiv.1909.07353}
 }
+
+% Front page: "hash-based one-time merkle tree signature scheme (XMSS) instead of ECDSA".
+@misc{qrldocs,
+  author       = {{The QRL Contributors}},
+  title        = {{QRL} Documentation},
+  url          = {https://qrl.readthedocs.io/en/latest/},
+  note         = {{Accessed}: Nov. 25, 2026}
+}
+
+% Sec. 1.1 (stateful; reusing a key state voids every guarantee); Sec. 4.1 (2^h messages).
+@techreport{rfc8391,
+  author       = {Andreas H{\"u}lsing and Denis Butin and Stefan-Lukas Gazdag
+                  and Joost Rijneveld and Aziz Mohaisen},
+  title        = {{XMSS}: {eXtended} {Merkle} Signature Scheme},
+  institution  = {IRTF},
+  type         = {RFC},
+  number       = {8391},
+  year         = {2018},
+  month        = may,
+  doi          = {10.17487/RFC8391}
+}
+
+% "Change mining algorithm to randomX", status proposal/accepted/completed.
+@misc{qip9,
+  author       = {{doctor-gonzo}},
+  title        = {{QIP} 9: Change Mining Algorithm to {RandomX}},
+  year         = {2019},
+  url          = {https://github.com/theQRL/qips/blob/master/qips/QIP009.md},
+  note         = {{Accessed}: Nov. 25, 2026}
+}
+
+% Testnet V2 (current release): "ML-DSA-87 across cryptography, execution,
+% consensus and deposit contracts"; Zond runs a proof-of-stake consensus.
+@misc{qrlroadmap,
+  author       = {{The QRL Foundation}},
+  title        = {{QRL} 2.0 Roadmap},
+  url          = {https://www.theqrl.org/roadmap/},
+  note         = {{Accessed}: Nov. 25, 2026}
+}
+
+% "each participants' signature is produced using quantum-safe Falcon keys".
+@misc{algostateproofs,
+  author       = {{Algorand Foundation}},
+  title        = {State Proofs},
+  howpublished = {Algorand developer documentation},
+  url          = {https://dev.algorand.co/concepts/protocol/state-proofs/},
+  note         = {{Accessed}: Nov. 25, 2026}
+}
+
+% "Standard accounts can also be secured by a quantum-resistant Falcon-1024
+% key instead of an Ed25519 key pair".
+@misc{algoaccounts,
+  author       = {{Algorand Foundation}},
+  title        = {Accounts Overview},
+  howpublished = {Algorand developer documentation},
+  url          = {https://dev.algorand.co/concepts/accounts/overview/},
+  note         = {{Accessed}: Nov. 25, 2026}
+}
+
+% Draft. Abstract (P2TR "with the key path spend removed"); "does not include
+% the introduction of post-quantum signature schemes".
+@misc{bip360,
+  author       = {Hunter Beast and Ethan Heilman and Isabel Foxen Duke},
+  title        = {{BIP} 360: Pay-to-Merkle-Root ({P2MR})},
+  year         = {2024},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki},
+  note         = {{Accessed}: Nov. 25, 2026}
+}
+
+% Draft. Phase A ("Permitted sends are from legacy scripts to PQ scripts",
+% 160,000 blocks after activation); phase B (tighter ECDSA/Schnorr checks);
+% "Requires: TBD Post Quantum Signature BIP".
+@misc{bip361,
+  author       = {Jameson Lopp and Christian Papathanasiou and Ian Smith and Joe Ross
+                  and Steve Vaile and Pierre-Luc Dallaire-Demers},
+  title        = {{BIP} 361: Post Quantum Migration and Legacy Signature Sunset},
+  year         = {2026},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki},
+  note         = {{Accessed}: Nov. 25, 2026}
+}
+
+% "Traditional EOA-based transactions are disabled"; recovery by a STARK proof
+% of knowledge of a private preimage.
+@misc{buterin2024,
+  author       = {Vitalik Buterin},
+  title        = {How to Hard-Fork to Save Most Users' Funds in a Quantum Emergency},
+  howpublished = {Ethereum Research forum},
+  year         = {2024},
+  month        = mar,
+  url          = {https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901},
+  note         = {{Accessed}: Nov. 25, 2026}
+}

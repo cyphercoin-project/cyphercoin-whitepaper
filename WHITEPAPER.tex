@@ -98,8 +98,8 @@ fee paid to miners.
 \item Peer connections encrypted under a post-quantum key exchange, with
 Dandelion++ transaction relay and eclipse defences.
 \end{itemize}
-The paper describes each layer and then compares the result with Bitcoin,
-Monero and Zcash.
+The paper describes each layer and then relates the design to Bitcoin,
+Monero, Zcash and other post-quantum work.
 
 \begin{figure*}[!t]
 \centering
@@ -1273,8 +1273,10 @@ proven against the verified tip's state. A dishonest node can still hide
 a payment or show an old tip. It cannot invent a payment without
 out-mining the network.
 
-\section{Comparison}
-\label{sec:comparison}
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Privacy Chains}
 
 Table~\ref{tab:comparison} compares CypherCoin with Bitcoin, Monero and
 Zcash. Monero hides senders with ring signatures and receivers with
@@ -1290,6 +1292,80 @@ transaction is about 4.8~KB and a shielded one about 167~KB. Optional
 privacy also yields a smaller anonymity set than Monero's mandatory
 privacy. Billing a shielded transaction like a transparent one is meant to
 make privacy the normal choice.
+
+\subsection{Post-Quantum Chains}
+
+% qrldocs: front page ("hash-based one-time merkle tree signature scheme
+% (XMSS) instead of ECDSA"). rfc8391: Sec. 1.1 ("stateful"; "If a secret key
+% state is used twice, no cryptographic security guarantees remain"),
+% Sec. 4.1 ("sign 2^h messages"). qip9: "Change mining algorithm to randomX",
+% status completed. qrlroadmap: Testnet V2 (current release), "ML-DSA-87
+% across cryptography, execution, consensus"; Zond is proof-of-stake.
+Some chains already use post-quantum signatures (Table~\ref{tab:pqwork}).
+The Quantum Resistant Ledger (QRL) signs with XMSS \cite{qrldocs}, a
+stateful hash-based scheme \cite{rfc8391}. A key pair of tree height $h$
+can sign at most $2^h$ messages, and a reused key state leaves no security
+guarantee at all. QRL mines with RandomX \cite{qip9}. Its
+successor, QRL~2.0, runs on a public testnet with proof-of-stake and
+ML-DSA-87 \cite{qrlroadmap}.
+
+% algostateproofs: "each participants' signature is produced using
+% quantum-safe Falcon keys". algoaccounts: "Standard accounts can also be
+% secured by a quantum-resistant Falcon-1024 key instead of an Ed25519 key pair".
+Algorand signs its state proofs with Falcon keys \cite{algostateproofs}.
+A standard Algorand account uses an Ed25519 key, and its owner may secure
+it with a Falcon-1024 key instead \cite{algoaccounts}. CypherCoin differs
+from both in two ways. Its only signature scheme is ML-DSA-87 from the
+first block, and that scheme is stateless, so a wallet never tracks which
+keys it has used.
+
+\subsection{Migration Plans for Existing Chains}
+
+% bip360: abstract ("P2TR ... with the key path spend removed"); "does not
+% include the introduction of post-quantum signature schemes"; protects
+% against long exposure attacks only. bip361: phase A ("Permitted sends are
+% from legacy scripts to PQ scripts", 160,000 blocks after activation),
+% phase B ("nodes tighten requirements on verification of ECDSA/Schnorr",
+% "2 years after Phase A activation"),
+% "Requires: TBD Post Quantum Signature BIP".
+Bitcoin has two draft proposals. BIP~360 defines Pay-to-Merkle-Root, an
+output like Taproot with the key-path spend removed \cite{bip360}. It
+protects keys that would sit exposed on chain for a long time, and it adds
+no post-quantum signature scheme.
+
+BIP~361 plans a sunset of legacy signatures in two phases \cite{bip361}.
+In the first, about three years after activation, legacy outputs may send
+only to post-quantum outputs. Two years later, nodes tighten the
+verification of ECDSA and Schnorr signatures. The proposal depends on a
+post-quantum signature BIP that has not been written.
+
+% buterin2024: "Traditional EOA-based transactions are disabled"; recovery
+% by a STARK proof of knowledge of a private preimage behind the address.
+For Ethereum, Buterin outlines an emergency hard fork for the day a
+quantum attack begins \cite{buterin2024}. Transactions from ordinary
+externally owned accounts would stop. Their owners would recover each
+account with a STARK proof that they know the secret behind its key. Each
+of these plans must move funds that already sit under elliptic-curve keys.
+CypherCoin holds no such funds, and its scheme registry covers later
+changes of algorithm.
+
+\begin{table}[!t]
+\caption{Post-Quantum Approaches}
+\label{tab:pqwork}
+\centering
+\footnotesize
+\begin{tabular}{@{}L{1.55cm}L{3.55cm}L{2.5cm}@{}}
+\toprule
+Chain & Post-quantum signatures & Status \\
+\midrule
+Bitcoin & Output without key-path spend; sunset of legacy signatures & Draft BIPs 360 and 361 \\
+Ethereum & Emergency fork with STARK recovery & Research proposal \\
+QRL & XMSS, stateful; ML-DSA-87 in QRL~2.0 & Live; QRL~2.0 on testnet \\
+Algorand & Falcon for state proofs and optional for accounts & Live \\
+CypherCoin & ML-DSA-87 only, from the first block & This design \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 
 \section{Security Model}
