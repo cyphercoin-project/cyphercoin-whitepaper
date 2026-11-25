@@ -8,11 +8,27 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{microtype}
 % Long code identifiers in \texttt may break after an underscore, so they
 % do not run into the margin of a narrow column.
 \usepackage[htt]{hyphenat}
+% Figures are drawn with TikZ and pgfplots, so the paper has no image files.
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
+
+% Shared figure styles: grey boxes for structure, a single accent for
+% what the protocol adds.
+\tikzset{
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt,
+    font=\scriptsize},
+  head/.style={box, fill=gray!18, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=4pt]}, semithick},
+}
 
 \title{CypherCoin: A Post-Quantum, Privacy-Preserving\\ Layer~1 Blockchain}
 \author{Thomas~Heim%
@@ -35,8 +51,8 @@ CYPH, with no premine, and miners receive every fee.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Blockchain, post-quantum cryptography, ML-DSA, ML-KEM, zero-knowledge
-proofs, STARK, privacy, proof-of-work.
+Blockchain, cryptographic agility, ML-DSA, ML-KEM, post-quantum
+cryptography, privacy, proof-of-work, STARK, zero-knowledge proofs.
 \end{IEEEkeywords}
 
 \begin{center}
@@ -52,8 +68,9 @@ CypherCoin is quantum-proof money for those who refuse to be surveilled.''\\[0.3
 % shor: abstract, polynomial-time factoring and discrete log.
 % bip340: Bitcoin Schnorr signatures over secp256k1.
 \IEEEPARstart{L}{arge} public blockchains authorize payments with
-elliptic-curve signatures. Bitcoin signs with ECDSA and Schnorr signatures
-over the curve secp256k1 \cite{bip340}. Shor's algorithm
+elliptic-curve signatures. Bitcoin signs with the Elliptic Curve Digital
+Signature Algorithm (ECDSA) and with Schnorr signatures, both over the
+curve secp256k1 \cite{bip340}. Shor's algorithm
 computes discrete logarithms in polynomial time on a large quantum
 computer \cite{shor}. Such a computer could forge their signatures. A
 chain can move to new signatures later, but funds left under an old key
@@ -67,11 +84,13 @@ a quantum computer could forge them too.
 
 CypherCoin answers the two problems together. It uses only lattice-based
 and hash-based cryptography, and it lets the user choose privacy for each
-payment. The main parts follow.
+payment. Figure~\ref{fig:overview} shows each layer and the primitive it
+rests on. The main parts follow.
 \begin{itemize}
 \item ML-DSA-87 signatures and full 256-bit address hashes.
-\item Shielded transactions proven by one composed STARK in a
-zero-knowledge mode, with parameters for 128-bit quantum security.
+\item Shielded transactions proven by one composed scalable transparent
+argument of knowledge (STARK) in a zero-knowledge mode, with parameters
+for 128-bit quantum security.
 \item Two block lanes with separate base fees, so shielded and
 transparent demand never price each other.
 \item A launch with no premine, a slow start of the subsidy, and every
@@ -82,12 +101,52 @@ Dandelion++ transaction relay and eclipse defences.
 The paper describes each layer and then compares the result with Bitcoin,
 Monero and Zcash.
 
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  layer/.style={head, minimum width=2.4cm, minimum height=0.95cm,
+    text width=2.2cm},
+  part/.style={box, minimum height=0.95cm, text width=3.15cm},
+  pq/.style={part, fill=blue!7}]
+\def\rowgap{1.15}
+\foreach \name/\y in {Keys and addresses/0, Transactions/1, Consensus/2,
+                      Network/3, Storage/4}
+  \node[layer, anchor=west] at (0,-\y*\rowgap) {\name};
+\foreach \x/\y/\txt/\sty in {
+  0/0/{ML-DSA-87 keys from a\\24-word mnemonic}/pq,
+  1/0/{Bech32m address over a\\256-bit BLAKE3 hash}/pq,
+  2/0/{Scheme byte, signed,\\for crypto agility}/part,
+  3/0/{Shielded addresses\\by index, viewing keys}/part,
+  0/1/{Transparent transaction,\\one ML-DSA-87 signature}/pq,
+  1/1/{Batch to 2--100\\recipients, one signature}/part,
+  2/1/{Shielded transaction,\\one Plonky3 STARK}/pq,
+  3/1/{Sealed notes,\\ML-KEM-1024}/pq,
+  0/2/{RandomX\\proof-of-work}/part,
+  1/2/{Modified LWMA,\\30-second blocks}/part,
+  2/2/{Two lanes,\\each with a base fee}/part,
+  3/2/{Upgrades by\\miner signalling}/part,
+  0/3/{ML-KEM-1024 key exchange,\\ChaCha20-Poly1305}/pq,
+  1/3/{Dandelion++\\transaction relay}/part,
+  2/3/{Compact blocks,\\erasure-coded fallback}/part,
+  3/3/{Anchors, feelers,\\block-relay-only peers}/part,
+  0/4/{Sparse Merkle\\state tree}/part,
+  1/4/{Pruning with\\shared history}/part,
+  2/4/{Shielded outputs\\kept for good}/part,
+  3/4/{Assume-valid sync,\\pinned snapshot}/part}
+  \node[\sty, anchor=west] at (2.75+\x*3.6,-\y*\rowgap) {\txt};
+\end{tikzpicture}
+\caption{The layers of CypherCoin. Shaded boxes mark the parts that rest
+on post-quantum primitives: ML-DSA-87 signatures, ML-KEM-1024 key
+encapsulation and a hash-based STARK.}
+\label{fig:overview}
+\end{figure*}
+
 \section{Design Principles}
 \label{sec:goals}
 
 The protocol prefers mature primitives with a known security record to
-newer ones, even at some cost in size or speed. Six principles shaped the
-design.
+newer ones, even at some cost in size or speed. Seven principles shaped
+the design.
 
 \begin{enumerate}
 \item \textbf{Quantum resistance at every layer.} Signatures, address
@@ -109,18 +168,46 @@ permanent state it adds.
 \item \textbf{Change only in the open.} Consensus rules change only
 through upgrades that miners signal for. No developer key can halt the
 chain or change the supply.
+\item \textbf{Replaceable cryptography.} Every signed object names its
+scheme. A broken primitive can then be replaced through an upgrade,
+without a new transaction format.
 \end{enumerate}
 
 \section{Cryptographic Foundation}
 \label{sec:crypto}
+
+Table~\ref{tab:primitives} lists every primitive the protocol uses and the
+security level it targets.
+
+\begin{table}[!t]
+\caption{Cryptographic Primitives}
+\label{tab:primitives}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Use & Primitive & Target level \\
+\midrule
+Signatures & ML-DSA-87 \cite{fips204} & Category~5 \\
+Note sealing, key exchange & ML-KEM-1024 \cite{fips203} & Category~5 \\
+Symmetric encryption & ChaCha20-Poly1305 \cite{rfc8439} & 256-bit key \\
+Hashing & BLAKE3 \cite{blake3} & 128-bit \\
+Hashing inside proofs & Rescue-Prime \cite{rescueprime} & 128-bit \\
+Zero-knowledge proofs & Plonky3 STARK \cite{plonky3} & 128-bit quantum \\
+Proof-of-work & RandomX \cite{randomx} & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Signatures}
 \label{sec:sigs}
 
 % fips204: Introduction (derived from CRYSTALS-Dilithium), Sec. 3.4 (MLWE and
 % SelfTargetMSIS), Sec. 3.6.1 (category 5), Table 2 (sizes).
-Every signed transaction uses ML-DSA-87, the parameter set for NIST
-security category~5 in FIPS~204 \cite{fips204}. ML-DSA derives from
+The National Institute of Standards and Technology (NIST) standardized the
+Module-Lattice-Based Digital Signature Algorithm (ML-DSA) in FIPS~204
+\cite{fips204}. Every signed transaction uses ML-DSA-87, its parameter
+set for security category~5. ML-DSA derives from
 CRYSTALS-Dilithium \cite{dilithium}. Its security rests on the Module
 Learning With Errors problem and a variant of the Module Short Integer
 Solution problem \cite{fips204}. A public key is 2,592 bytes and a
@@ -128,7 +215,8 @@ signature is 4,627 bytes. The protocol has no classical signature
 fallback, so no old key type remains for a quantum attacker to target.
 
 % bip39: Sec. "Generating the mnemonic" table (256 bits, 24 words).
-A wallet derives every key from a 24-word BIP39 mnemonic \cite{bip39}.
+A wallet derives every key from a 24-word mnemonic of Bitcoin Improvement
+Proposal (BIP) 39 \cite{bip39}.
 Key generation draws its randomness from a BLAKE3-based generator seeded
 by the mnemonic, never from the operating system. The same mnemonic
 therefore gives the same keys on every platform. A golden test pins this
@@ -157,17 +245,35 @@ An address is the Bech32m encoding of a scheme byte and the BLAKE3 hash
 of the public key $\mathsf{pk}$.
 \[
 \mathsf{addr} = \mathrm{Bech32m}\bigl(\mathsf{hrp},\;
-  [\,s\,] \,\|\, \mathrm{BLAKE3}(\mathsf{pk})\bigr).
+  [\,s\,] \,\|\, \mathrm{BLAKE3}(\mathsf{pk})\bigr)
 \]
-Here $s = 0$ names ML-DSA-87, and $\|$ joins byte strings. The human-readable prefix
+Here $s = 0$ names ML-DSA-87, and $\|$ joins byte strings.
+Figure~\ref{fig:address} shows the steps and their sizes. The human-readable prefix
 $\mathsf{hrp}$ is \texttt{cyph} on mainnet, \texttt{tcyph} on testnet and
 \texttt{dcyph} on the development network. A mainnet address has 64
 characters.
 
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[node distance=1.0cm]
+\node[box, text width=1.1cm] (pk) {Public key\\2,592~B};
+\node[box, text width=0.8cm, right=of pk] (h) {Hash\\32~B};
+\node[box, text width=1.0cm, right=of h] (pl) {Payload\\33~B};
+\node[box, fill=blue!7, text width=1.35cm, right=of pl] (ad) {Address\\64 characters};
+\draw[arr] (pk) -- node[above, font=\tiny] {BLAKE3} (h);
+\draw[arr] (h) -- node[above, font=\tiny] {$[s]\,\|$} (pl);
+\draw[arr] (pl) -- node[above, font=\tiny] {Bech32m} (ad);
+\node[below=0.12cm of ad, font=\tiny\ttfamily] {cyph1q\ldots};
+\end{tikzpicture}
+\caption{Address derivation. The scheme byte $s$ names the signature
+scheme, and the Bech32m checksum also covers the prefix \texttt{cyph}.}
+\label{fig:address}
+\end{figure}
+
 % bht: abstract, O((N/r)^(1/3)) evaluations for an r-to-one function.
 % bip141: P2WPKH, "HASH160 of the public key must match the 20-byte witness program".
 Bitcoin's key-hash addresses commit to a 160-bit hash \cite{bip141}. The quantum
-collision search of Brassard, H\o{}yer and Tapp \cite{bht} finds a
+collision search of Brassard, H\o{}yer and Tapp (BHT) \cite{bht} finds a
 collision in such a hash in about $2^{53}$ steps. Two public keys with the
 same address would let either key spend from it. CypherCoin keeps the
 full 256-bit hash and raises that cost to about $2^{85}$
@@ -195,18 +301,150 @@ corrected constant. The checksum is guaranteed to detect any error in at
 most four characters \cite{bip173}. The prefix enters the checksum
 computation, so a testnet address fails to decode as a mainnet address.
 
-\subsection{Crypto Agility}
+\section{Cryptographic Agility}
+\label{sec:agility}
 
-Every signed object names its scheme, and the signature covers that name.
-A transparent transaction names its scheme in the version byte of the
-sender's address. A sealed note names its scheme in its first byte. A
-shielded proof names its proof system in a field covered by the
-transaction id. The set of schemes a block may use is a consensus rule
-for each height. A new scheme can therefore join through an upgrade, and
-an old one can leave the allowed set, with no ambiguous encodings.
+% rfc7696: Sec. 1 ("it is certain that they will get better"; "Algorithm
+% agility is achieved when a protocol can easily migrate from one algorithm
+% suite to another"). nistcswp39: Executive Summary (definition; the PQC
+% transition "will certainly not be the last"). nistir8547: Sec. 4.1.1
+% (deprecate after 2030, disallow after 2035). ott2019: Sec. 1.3
+% (migrations "take a decade or more").
+Cryptanalysis only improves. Request for Comments (RFC) 7696 states that
+attacks on algorithms will get better \cite{rfc7696}. It calls a protocol
+agile when it can easily migrate from one algorithm suite to another. Past
+migrations, such as SHA-1 to SHA-2 or RSA to elliptic curves, took a
+decade or more to complete \cite{ott2019}.
+
+NIST defines crypto agility as the capability to replace and adapt
+algorithms while preserving security and ongoing operations
+\cite{nistcswp39}. It warns that the move to post-quantum cryptography
+will not be the last. NIST will deprecate every quantum-vulnerable
+signature algorithm after 2030 and disallow them after 2035
+\cite{nistir8547}.
+
+A blockchain cannot replace its cryptography by decree. Its rules are
+shared by every node, and its old blocks must verify for good. CypherCoin
+therefore built its path to the next algorithm before launch.
+It rests on three parts, a registry, signed identifiers and allowed sets.
+
+\subsection{A Registry of Schemes}
+
+% rfc7696: Sec. 2.1 ("The protocol MUST include a mechanism to identify the
+% algorithm or suite that is being used").
+RFC~7696 requires a protocol to identify the algorithm in use
+\cite{rfc7696}. CypherCoin keeps a registry for three kinds of scheme,
+each with a one-byte identifier (Table~\ref{tab:registry}). The registry
+gives each scheme's sizes and its verifier. Transaction code reads them
+from there and never from constants, so a new scheme needs no change to
+the transaction format.
+
+\begin{table}[!t]
+\caption{The Scheme Registry}
+\label{tab:registry}
+\centering
+\footnotesize
+\begin{tabular}{@{}L{1.2cm}L{1.75cm}L{2.45cm}L{1.6cm}@{}}
+\toprule
+Kind & Named by & In use & Retired \\
+\midrule
+Signature & Address version byte & 0: ML-DSA-87 & none \\
+Note sealing & First byte of the sealed note & 2: ML-KEM-1024 with ChaCha20-Poly1305 & 1: ML-KEM-768 \\
+Proof system & Proof-system field & 3: Plonky3 STARK over Rescue-Prime & 1 and 2: earlier STARK formats \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Signed Identifiers}
+
+% rfc7696: Sec. 2.4 ("If selection is not integrity protected, then the
+% protocol will be subject to a downgrade attack").
+RFC~7696 warns that an unprotected choice of algorithm invites a downgrade
+attack \cite{rfc7696}. Every identifier in CypherCoin is covered by a
+signature or a proof, so nobody can swap a scheme without breaking one. A
+signature scheme is the version byte of the sender's address, and the
+address must equal the hash of the key under that scheme. A sealed note
+names its scheme in its first byte, inside the digest that the
+transaction signs. A proof names its system in a field of the proof
+digest.
+
+\subsection{Allowed Sets}
+
+The schemes a block may use form a consensus rule for each height. Nodes
+check it beside the branch check, in block validation, at pool admission
+and in the miner. It never enters the cached verdict on a transaction,
+because that verdict holds at every height. A rule that depends on height
+inside it would split consensus between nodes.
+
+Figure~\ref{fig:agility} shows the life of a scheme. A release first ships a
+new scheme as registered but not allowed. Nodes can then verify it before
+anyone can use it. A later upgrade adds it to the allowed set, and wallets
+create new keys under it. Funds move to the new scheme when their owners
+next spend them. A new signature scheme must hash a domain tag and its
+identifier with the key, so one key never yields two addresses.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[node distance=0.95cm]
+\node[box, text width=1.85cm] (r) {Registered\\[1pt]{\tiny verifiable, not yet allowed}};
+\node[box, fill=blue!7, text width=1.85cm, right=of r] (a) {Allowed\\[1pt]{\tiny new keys and transactions}};
+\node[box, text width=1.85cm, right=of a] (x) {Retired\\[1pt]{\tiny old blocks still verify}};
+\draw[arr] (r) -- node[above, font=\tiny] {upgrade} (a);
+\draw[arr] (a) -- node[above, font=\tiny] {upgrade} (x);
+\end{tikzpicture}
+\caption{The life of a scheme. A release ships the verifier first, an
+upgrade then allows the scheme, and a later upgrade may retire it. The
+scheme never leaves the registry, and its identifier is never reused.}
+\label{fig:agility}
+\end{figure}
+
+An upgrade retires a scheme by removing it from the allowed set. The
+scheme stays in the registry for good, since old blocks must keep
+verifying. Funds still under a retired signature scheme cannot move until
+a further upgrade defines a way out. Such a retirement is a decision
+about those funds and needs early notice.
+
+The path has already run twice, before launch. Note sealing moved to the
+Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM) at its
+category~5 parameter set, from ML-KEM-768 to ML-KEM-1024. The proof system moved from
+an earlier STARK prover, which did not hide its witness, to the composed
+Plonky3 STARK. Both changes took new identifiers, and the old ones stay
+retired.
 
 \section{Consensus}
 \label{sec:consensus}
+
+Table~\ref{tab:params} lists the consensus parameters at launch. Each one
+is a field of the rule set, so an upgrade can change it.
+
+\begin{table}[!t]
+\caption{Consensus Parameters at Launch}
+\label{tab:params}
+\centering
+\footnotesize
+\begin{tabular}{@{}L{3.0cm}L{5.0cm}@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Target block time & 30~s, or 2,880 blocks a day \\
+Difficulty & Modified LWMA over 60 blocks, at least~2 \\
+RandomX seed epoch & 8,192 blocks \\
+Timestamp & At least the median of 11 blocks, at most 300~s below the parent and 300~s ahead \\
+Reorganization limit & 100 blocks \\
+Reward maturity & 240 blocks \\
+Transaction expiry & At most 240 blocks ahead \\
+Anchor window & The tip and the 240 blocks below it \\
+Upgrade signalling & 90\% of a 2,880-block period, active 14 periods later \\
+Supply cap & 27,000,000 CYPH \\
+Full subsidy & 3.21428571 CYPH, halving every 4,200,000 blocks \\
+Slow start & 86,400 blocks \\
+Lane budgets & 2~MB transparent, 6~MB shielded \\
+Base fee floor & 208 base units per billed byte \\
+Shielded outputs per block & At most 384 \\
+New state per block & At most 350,000 bytes \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Proof-of-Work}
 \label{sec:pow}
@@ -309,6 +547,29 @@ signal bit, a start height and a deadline. It locks in when 90\% of the
 blocks in one 2,880-block period carry its bit. It activates 14 periods
 later, two weeks' notice for outdated nodes.
 
+If the deadline passes first, the upgrade fails and the rules stay as they
+are. Figure~\ref{fig:upgrade} shows these states. Signalling can only delay
+or stop an upgrade, since each operator still chooses which release to run.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[node distance=0.95cm, st/.style={box, text width=1.0cm,
+  minimum height=0.6cm}]
+\node[st] (d) {Defined};
+\node[st, right=of d] (s) {Started};
+\node[st, right=of s] (l) {Locked in};
+\node[st, fill=blue!7, right=of l] (a) {Active};
+\node[st, below=0.55cm of s] (f) {Failed};
+\draw[arr] (d) -- node[above, font=\tiny, align=center] {start\\height} (s);
+\draw[arr] (s) -- node[above, font=\tiny, align=center] {90\% of\\a period} (l);
+\draw[arr] (l) -- node[above, font=\tiny, align=center] {14\\periods} (a);
+\draw[arr] (s) -- node[right, font=\tiny] {deadline} (f);
+\end{tikzpicture}
+\caption{States of a signalled upgrade. A period is 2,880 blocks, one day.
+An upgrade that misses its deadline fails, and the rules never change.}
+\label{fig:upgrade}
+\end{figure}
+
 Three bindings keep an upgrade unambiguous. The block header's version
 must equal the version of the rules at its height. Every transaction signs
 a branch id that must equal the branch at the height where it is mined.
@@ -353,6 +614,31 @@ first four years. Each subsidy is rounded down, and the genesis block pays
 nothing, so the schedule mints 26,999,998.462488~CYPH in total, just under
 the cap. The last subsidy falls at block 134,443,199, about 128 years
 after launch. The development network has no ramp.
+Figure~\ref{fig:supply} shows the resulting supply over the first 40 years.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.96\columnwidth, height=4.4cm, xmin=0, xmax=40, ymin=0,
+  ymax=30, xtick={0,4,...,40}, ytick={0,9,18,27},
+  xlabel={Years after launch}, ylabel={Supply (million CYPH)},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  grid=major, grid style={gray!20}]
+% Exact sums of the subsidy rule at 2,880 blocks a day.
+\addplot[thick, blue!60!black] coordinates {(0,0.000) (0.25,0.706)
+  (0.5,1.552) (1,3.242) (2,6.623) (3,10.005) (4,13.386) (5,15.134)
+  (6,16.824) (8,20.205) (10,21.918) (12,23.609) (14,24.462) (16,25.307)
+  (20,26.155) (24,26.578) (28,26.789) (32,26.895) (36,26.947)
+  (40,26.974)};
+\addplot[densely dashed, gray] coordinates {(0,27) (40,27)};
+\node[font=\tiny, anchor=north east] at (axis cs:40,26.6) {cap of 27 million};
+\end{axis}
+\end{tikzpicture}
+\caption{Supply over the first 40 years, summed exactly from the subsidy
+rule. About half of all CYPH is issued in the first four years, and half
+of the rest in each later halving period.}
+\label{fig:supply}
+\end{figure}
 
 Supply is counted, never computed. A node adds up the subsidy of every
 block it accepts. Every block must keep the transparent balances plus the
@@ -376,7 +662,8 @@ later, and the fees still go to a public address.
 
 % eip1559: BASE_FEE_MAX_CHANGE_DENOMINATOR = 8; base fee burned.
 Every fee goes to the miner of the block, base fee and tip alike.
-Ethereum's EIP-1559 burns its base fee \cite{eip1559}. CypherCoin burns
+Ethereum Improvement Proposal (EIP) 1559 burns its base fee
+\cite{eip1559}. CypherCoin burns
 nothing, because a fixed cap combined with burning would shrink the supply
 without limit.
 
@@ -477,10 +764,12 @@ block.
 % starks: abstract ("transparent ZK system"); fri: abstract (introduces FRI).
 % plonky3: docs.rs p3-fri HidingFriPcs, p3-merkle-tree MerkleTreeHidingMmcs.
 A shielded transaction carries one STARK \cite{starks}, built with
-Plonky3 \cite{plonky3} and its FRI commitment scheme \cite{fri}. A STARK
+Plonky3 \cite{plonky3} and its commitment scheme, the Fast Reed-Solomon
+Interactive Oracle Proof of Proximity (FRI) \cite{fri}. A STARK
 needs no trusted setup. Plonky3's hiding mode salts every Merkle leaf and
-adds random codewords, and that makes the proof zero-knowledge. One
-composed proof covers five statements.
+adds random codewords, and that makes the proof zero-knowledge.
+Figure~\ref{fig:shielded} shows what the proof keeps private and what it
+makes public. One composed proof covers five statements.
 \begin{enumerate}
 \item The spent note's commitment is in the tree under a recent root.
 \item The revealed nullifier belongs to that note and the spender's key.
@@ -489,6 +778,46 @@ composed proof covers five statements.
 \item Values in equal values out, plus the public fee and the public
 transparent amount.
 \end{enumerate}
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  priv/.style={box, text width=3.3cm, minimum height=0.55cm},
+  pub/.style={box, fill=blue!7, text width=3.5cm, minimum height=0.55cm},
+  sub/.style={box, fill=white, text width=2.5cm, minimum height=0.42cm}]
+\node[font=\scriptsize\bfseries] at (0,1.85) {Private to the prover};
+\node[priv] (n1) at (0,1.2) {Spent notes $(v, a, \rho)$, up to two};
+\node[priv] (n2) at (0,0.4) {Spend key $\mathsf{nk}$};
+\node[priv] (n3) at (0,-0.4) {Merkle paths to the anchor};
+\node[priv] (n4) at (0,-1.2) {New notes $(v', a', \rho')$};
+\node[sub] (s1) at (5.4,1.2) {Membership};
+\node[sub] (s2) at (5.4,0.6) {Nullifier};
+\node[sub] (s3) at (5.4,0) {Opening};
+\node[sub] (s4) at (5.4,-0.6) {Commitment};
+\node[sub] (s5) at (5.4,-1.2) {Value balance};
+\node[draw, rounded corners=3pt, fit=(s1)(s5), inner sep=5pt] (stark) {};
+\node[font=\scriptsize\bfseries, above=1pt of stark] {Composed STARK, hiding mode};
+\node[font=\scriptsize\bfseries] at (10.8,1.85) {Public statement};
+\node[pub] (p1) at (10.8,1.2) {Anchor, a recent tree root};
+\node[pub] (p2) at (10.8,0.4) {Nullifiers $\mathsf{nf}$};
+\node[pub] (p3) at (10.8,-0.4) {New commitments $\mathsf{cm}$};
+\node[pub] (p4) at (10.8,-1.2) {Fee and transparent amount};
+\node[pub] (p5) at (10.8,-2.25) {Domain tag, chain id, binding};
+\node[box, text width=3.9cm] (sealed) at (5.4,-2.25)
+  {Sealed notes, ML-KEM-1024 with ChaCha20-Poly1305, 2,185~B each};
+\foreach \n in {n1,n2,n3,n4}
+  \draw[arr] (\n.east) -- (\n.east -| stark.west);
+\foreach \n in {p1,p2,p3,p4}
+  \draw[arr] (\n.west -| stark.east) -- (\n.west);
+\draw[arr] (n4.south) |- (sealed.west);
+\draw[arr] (sealed.east) -- node[above, font=\tiny] {hashed into} (p5.west);
+\end{tikzpicture}
+\caption{A shielded transaction. The prover's inputs on the left stay
+private. The composed STARK proves the five statements and exposes only
+the public statement on the right. The binding covers the sealed notes, so
+nobody can attach the proof to other notes.}
+\label{fig:shielded}
+\end{figure*}
 
 The statement also carries a domain tag, the chain id and a binding to the
 rest of the transaction. Nobody can therefore lift a proof into a
@@ -584,11 +913,38 @@ payment's block height and confirmations.
 
 Each block has two lanes with fixed budgets in wire bytes
 (Table~\ref{tab:lanes}). The transparent lane carries the coinbase,
-transparent transactions and batches. The shielded lane carries shielded
-transactions. Neither lane can take the other's space, and each has its
+transparent transactions and batches, and the shielded lane carries
+shielded transactions. Neither lane can take the other's space, and each has its
 own base fee. A shielded transaction weighs about 35 times as much as a
 transparent one, so a shared lane would let either kind crowd out the
 other. A budget grows only through an upgrade, never with demand.
+Figure~\ref{fig:block} shows a block's header and its two lanes.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\node[box, text width=7.75cm, font=\tiny] (hdr) {\textbf{\scriptsize Header}\\[2pt]
+\begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+Version & Nonce \\
+Height & Difficulty \\
+Timestamp & Miner address \\
+Previous hash & Base fee, transparent lane \\
+Merkle root & Base fee, shielded lane \\
+Receipts root & Upgrade signals \\
+State root & New-state bytes \\
+\end{tabular}};
+\node[box, anchor=north west, minimum width=1.98cm, text width=1.75cm,
+  minimum height=1.15cm] (t) at ($(hdr.south west)+(0,-0.2)$)
+  {\textbf{Transparent}\\2~MB\\{\tiny coinbase, transactions, batches}};
+\node[box, fill=blue!7, anchor=north west, minimum width=5.94cm,
+  text width=5.7cm, minimum height=1.15cm] (sl) at (t.north east)
+  {\textbf{Shielded lane}, 6~MB\\{\tiny shielded transactions, at most 384 new outputs}};
+\end{tikzpicture}
+\caption{A block. The header fields appear in the order they are hashed.
+The two lanes are drawn to scale, and each lane's base fee is a header
+field.}
+\label{fig:block}
+\end{figure}
 
 \begin{table}[!t]
 \caption{Block Lanes at Launch}
@@ -622,7 +978,28 @@ B\left(1 + \dfrac{w - T}{8\,(L - T)}\right) & w > T,\\[1.5ex]
 \end{equation}
 A full lane raises the fee by 12.5\% and an empty lane lowers it by
 12.5\%. The step is symmetric, so a steady load holds the fee near nine
-tenths of the lane.
+tenths of the lane. Figure~\ref{fig:basefee} plots the step.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.96\columnwidth, height=4.2cm, xmin=0, xmax=1, ymin=0.85,
+  ymax=1.15, xtick={0,0.2,0.4,0.6,0.8,0.9,1},
+  xticklabels={0,0.2,0.4,0.6,0.8,,1},
+  ytick={0.875,1,1.125}, yticklabels={$-12.5\%$,$0$,$+12.5\%$},
+  xlabel={Lane fullness $w/L$}, ylabel={Change in base fee},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  grid=major, grid style={gray!20}]
+\addplot[thick, blue!60!black] coordinates {(0,0.875) (0.9,1) (1,1.125)};
+\addplot[densely dashed, gray] coordinates {(0.9,0.85) (0.9,1.15)};
+\node[font=\tiny, anchor=south east] at (axis cs:0.9,0.86) {target $T$};
+\end{axis}
+\end{tikzpicture}
+\caption{The base-fee step against lane fullness. The fee holds at 90\%
+full and moves at most 12.5\% per block. On an idle chain the floor $F$
+stops the fall.}
+\label{fig:basefee}
+\end{figure}
 
 The floor $F$ is 208 base units per billed byte. A transparent transaction
 thus never costs less than 0.001~CYPH. The starting fee is 6,659 per byte,
@@ -641,11 +1018,30 @@ and sealed notes. Those bytes still count in full toward the shielded
 lane's fullness, so shielded demand raises only the shielded base fee.
 
 An address's first transaction adds its 2,592-byte key, for 7,419 bytes.
-Each padded
-output of a shielded batch adds 2,414 bytes, half a transaction. Every
+A shielded batch is billed 2,414 bytes, half a transaction, for each
+padded output (Table~\ref{tab:billed}). Every
 node stores every output, so an output is never priced as mere block
-space. Zcash's ZIP~317 also charges for each output, after transactions
+space. Zcash Improvement Proposal (ZIP) 317 also charges for each output, after transactions
 with 1,100 outputs had paid the fee of a two-output one \cite{zip317}.
+
+\begin{table}[!t]
+\caption{Billed Sizes}
+\label{tab:billed}
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Transaction & Billed bytes \\
+\midrule
+Transparent, key already registered & 4,827 \\
+Transparent, first from an address & 7,419 \\
+Batch, added per recipient & 256 \\
+Shielded, two outputs & 4,827 \\
+Shielded batch, 16 outputs & 38,624 \\
+Shielded batch, 64 outputs & 154,496 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 The unbilled bytes cannot carry free data. A proof must decode
 canonically, and every sealed note has one fixed length. The receiver
@@ -700,10 +1096,32 @@ port 7333 and testnet on port 17333.
 Every peer connection is encrypted. The dialer sends a fresh ML-KEM-1024
 encapsulation key \cite{fips203}, and the listener answers with a
 ciphertext. Both sides derive one ChaCha20-Poly1305 key per direction
-\cite{rfc8439}. The derivation hashes the shared secret and the whole
-exchange with BLAKE3. Each write is one sealed record holding a sealed
+\cite{rfc8439} by hashing the shared secret and the whole exchange with
+BLAKE3. Each write is one sealed record holding a sealed
 length and sealed bytes. No message content or boundary shows in the
-stream.
+stream. Figure~\ref{fig:handshake} shows the exchange.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\node[head] (d) at (0,0) {Dialer};
+\node[head] (l) at (6.4,0) {Listener};
+\draw[gray] (d.south) -- (0,-3.3);
+\draw[gray] (l.south) -- (6.4,-3.3);
+\draw[arr] (0,-0.75) -- node[above, font=\tiny]
+  {magic, version, fresh ML-KEM-1024 key $\mathsf{ek}$} (6.4,-0.75);
+\draw[arr] (6.4,-1.4) -- node[above, font=\tiny] {ciphertext $\mathsf{ct}$} (0,-1.4);
+\node[box, fill=blue!7, font=\tiny, text width=5.6cm] at (3.2,-2.1)
+  {Each side derives one ChaCha20-Poly1305 key per direction, a BLAKE3
+  hash of the shared secret and the whole exchange};
+\draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, semithick] (0,-3.0) --
+  node[above, font=\tiny] {every write: sealed length, then sealed bytes} (6.4,-3.0);
+\end{tikzpicture}
+\caption{The encrypted transport handshake. The dialer makes a fresh key
+for every connection, so a recording of the traffic leaves a quantum
+attacker only ML-KEM-1024 ciphertexts to break.}
+\label{fig:handshake}
+\end{figure}
 
 Bitcoin's BIP~324 encrypts connections with an elliptic-curve key
 exchange on secp256k1 \cite{bip324}. Shor's algorithm breaks that exchange
@@ -756,6 +1174,27 @@ onion streams reach the node's own peer port through the loopback
 interface, so the peer layer itself needs no change. The onion address
 stays stable across restarts, and mainnet and testnet never share one.
 
+% Sources: Bitcoin [nakamoto2008, bip340]; Monero [moneroed25519, randomx,
+% moneroringct, cryptonote, monerobulletproofs]; Zcash [zcashspec Sec. 5.4,
+% 5.4.7, 7.7.1, 5.8, 4.1; bgh2019].
+\begin{table*}[!t]
+\caption{Comparison with Bitcoin, Monero and Zcash}
+\label{tab:comparison}
+\centering
+\begin{tabular}{lllll}
+\toprule
+ & Bitcoin & Monero & Zcash & CypherCoin \\
+\midrule
+Signatures & ECDSA, Schnorr (secp256k1) & Ed25519-based & ECDSA, RedJubjub, RedPallas & ML-DSA-87 \\
+Post-quantum signatures & no & no & no & yes \\
+Proof-of-work & SHA-256 & RandomX & Equihash & RandomX \\
+Privacy & none & mandatory & optional & optional \\
+Hiding proofs & none & ring signatures, range proofs & Groth16, Halo~2 & STARK (Plonky3) \\
+Trusted setup & none & none & Sapling only & none \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \section{Storage and Synchronization}
 \label{sec:storage}
 
@@ -779,8 +1218,31 @@ pruned nodes do \cite{moneropruning}.
 History is cut into spans of 1,024 blocks, and each node draws an 8-bit
 stripe $s$ at random. At level $k$, it keeps span $i$ only if
 $i \equiv s \pmod{2^k}$. The level rises until the spans it keeps fit in
-the half of the budget left after the newest blocks. A node announces its stripe, so a syncing peer
-can ask a node that holds each block.
+the half of the budget left after the newest blocks. A node announces its
+stripe, so a syncing peer can ask a node that holds each block.
+Figure~\ref{fig:prune} shows an example.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=0.41cm]
+\foreach \row/\lvl/\mod/\res in {0/2/4/1, 1/3/8/5} {
+  \node[font=\tiny, anchor=east] at (-0.2,-\row*0.55) {Level \lvl};
+  \foreach \i in {0,...,15} {
+    \pgfmathtruncatemacro{\keep}{mod(\i,\mod)==\res}
+    \ifnum\keep=1 \def\shade{blue!45}\else\def\shade{white}\fi
+    \draw[fill=\shade] (\i,-\row*0.55-0.2) rectangle +(0.9,0.4);
+  }
+}
+\draw[fill=blue!45] (16.4,-0.75) rectangle (19.4,0.2);
+\node[font=\tiny, align=center] at (17.9,-0.27) {newest\\blocks};
+\draw[arr] (0,0.45) -- node[above, font=\tiny] {older spans of 1,024 blocks, $i = 0, 1, \ldots, 15$} (15.9,0.45);
+\end{tikzpicture}
+\caption{The shared history of a node with stripe $s = 5$. Shaded spans
+are kept. At level~2 the node keeps every span with $i \equiv 1
+\pmod{4}$, and at level~3 only those with $i \equiv 5 \pmod{8}$. Nodes
+with other stripes keep other spans.}
+\label{fig:prune}
+\end{figure}
 
 Every block's shielded outputs are kept for good, about 2.2~KB each, even
 on pruned nodes. A restored wallet can therefore always find its notes. An
@@ -799,6 +1261,7 @@ A node may also start
 from a snapshot of the state. It accepts only the snapshot that its release
 pins, as in Bitcoin Core's assumeutxo \cite{assumeutxo}. Each snapshot
 entry is proven against the pinned block's state root.
+
 
 \subsection{Checking the Node}
 
@@ -828,26 +1291,6 @@ privacy also yields a smaller anonymity set than Monero's mandatory
 privacy. Billing a shielded transaction like a transparent one is meant to
 make privacy the normal choice.
 
-% Sources: Bitcoin [nakamoto2008, bip340]; Monero [moneroed25519, randomx,
-% moneroringct, cryptonote, monerobulletproofs]; Zcash [zcashspec Sec. 5.4,
-% 5.4.7, 7.7.1, 5.8, 4.1; bgh2019].
-\begin{table*}[!t]
-\caption{Comparison with Bitcoin, Monero and Zcash}
-\label{tab:comparison}
-\centering
-\begin{tabular}{lllll}
-\toprule
- & Bitcoin & Monero & Zcash & CypherCoin \\
-\midrule
-Signatures & ECDSA, Schnorr (secp256k1) & Ed25519-based & ECDSA, RedJubjub, RedPallas & ML-DSA-87 \\
-Post-quantum signatures & no & no & no & yes \\
-Proof-of-work & SHA-256 & RandomX & Equihash & RandomX \\
-Privacy & none & mandatory & optional & optional \\
-Hiding proofs & none & ring signatures, range proofs & Groth16, Halo~2 & STARK (Plonky3) \\
-Trusted setup & none & none & Sapling only & none \\
-\bottomrule
-\end{tabular}
-\end{table*}
 
 \section{Security Model}
 \label{sec:security}

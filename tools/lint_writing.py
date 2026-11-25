@@ -32,8 +32,8 @@ def strip_latex(text: str) -> str:
     text = re.sub(r"\\\\\[[^\]]*\]", " ", text)
     text = re.sub(r"\\(ref|eqref)\{[^}]*\}", "N", text)
     text = text.replace("assumeutxo", "assume-snapshot")
-    for env in ("equation", "equation\\*", "align\\*", "multline\\*", "table\\*", "table",
-                "tabular"):
+    for env in ("figure\\*", "figure", "tikzpicture", "equation", "equation\\*", "align\\*",
+                "multline\\*", "table\\*", "table", "tabular"):
         text = re.sub(r"\\begin\{%s\}.*?\\end\{%s\}" % (env, env), " ", text, flags=re.S)
     text = re.sub(r"\\\[.*?\\\]", " EQ ", text, flags=re.S)
     text = re.sub(r"\\cite\{[^}]*\}", "", text)
