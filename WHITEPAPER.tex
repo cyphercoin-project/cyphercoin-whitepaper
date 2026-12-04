@@ -32,7 +32,7 @@
 
 \title{CypherCoin: Private Money Secure\\ Against Quantum Computers}
 \author{Thomas~Heim%
-\thanks{Version of November 2026.}}
+\thanks{Version of December 2026.}}
 
 \begin{document}
 \maketitle
@@ -40,14 +40,26 @@
 \begin{abstract}
 CypherCoin is a proof-of-work blockchain for private payments that stay
 secure after large quantum computers exist. Every signature uses
-ML-DSA-87, the NIST lattice standard, and every address commits to the
-full 256-bit BLAKE3 hash of its key. An optional shielded transaction
-hides its sender, receiver and amount behind one STARK proof with no
-trusted setup. The proof targets 128-bit quantum security, and
-ML-KEM-1024 seals the notes. Blocks follow every 30 seconds under RandomX,
-each with a 2~MB transparent lane and a 6~MB shielded lane that set
-separate base fees. Mining issues the whole supply of at most 27 million
-CYPH, with no premine, and miners receive every fee.
+ML-DSA-87, the lattice signature standard of NIST at its highest security
+category, and no classical signature remains as a fallback. Every address commits to the full
+256-bit BLAKE3 hash of its key, not a shortened one. An optional shielded transaction between
+shielded addresses hides its sender, receiver and amount behind one STARK
+proof built with Plonky3. The proof is zero-knowledge, needs no trusted
+setup and targets 128-bit security against a quantum attacker. A shielded
+transaction that spends two notes measures about 167~KB and takes about
+3~seconds to prove.
+
+ML-KEM-1024 seals each new note to its receiver and secures every peer
+connection, so recorded traffic stays unreadable to a later quantum
+computer. Blocks follow every 30 seconds under RandomX, a proof-of-work
+designed for general-purpose CPUs. Each block has a 2~MB transparent lane
+and a 6~MB shielded lane, each setting its own base fee from its own
+fullness. A shielded
+transaction is billed the same 4,827 bytes as a transparent one, so
+privacy costs no more. Every signed object names its scheme, so an upgrade can
+swap a broken primitive. Mining issues the whole supply of at most
+27 million CYPH after a 30-day slow start, with no premine, and miners
+receive every fee.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -98,7 +110,9 @@ cryptography is lattice-based, its proofs are hash-based, and the user
 chooses privacy for each payment. Figure~\ref{fig:overview} shows each layer and the primitive it
 rests on. The main parts follow.
 \begin{itemize}
-\item ML-DSA-87 signatures and full 256-bit address hashes.
+\item Signatures under the Module-Lattice-Based Digital Signature
+Algorithm (ML-DSA) at its parameter set ML-DSA-87, and full 256-bit
+address hashes.
 \item Shielded transactions proven by one composed scalable transparent
 argument of knowledge (STARK) in a zero-knowledge mode, with parameters
 for 128-bit quantum security.
@@ -166,8 +180,8 @@ encryption, zero-knowledge proofs and the peer key exchange target
 output. No part of the protocol depends on a classical public-key
 primitive.
 \item \textbf{No trusted setup.} A proof system that needs a setup
-ceremony is excluded. A leaked ceremony secret would let its holder
-create CYPH without a trace.
+ceremony is excluded, because a leaked ceremony secret would let its
+holder forge proofs.
 \item \textbf{A fixed supply, issued only by mining.} There is no premine,
 no developer reward and no token sale.
 \item \textbf{Privacy at the price of a normal payment.} A shielded
@@ -353,7 +367,8 @@ It rests on three parts, a registry, signed identifiers and allowed sets.
 
 % rfc7696: Sec. 2.1 ("The protocol MUST include a mechanism to identify the
 % algorithm or suite that is being used").
-RFC~7696 requires a protocol to identify the algorithm in use
+RFC~7696 requires a protocol of the Internet Engineering Task Force
+(IETF) to identify the algorithm in use
 \cite{rfc7696}. CypherCoin keeps a registry for three kinds of scheme,
 each with a one-byte identifier (Table~\ref{tab:registry}). The registry
 gives each scheme's sizes and its verifier. Transaction code reads them
@@ -769,14 +784,14 @@ below the tip.
 Shielded value lives in notes, as in Zcash \cite{zcashspec}. A note holds a value $v$, a spend address $a$ and a
 random trapdoor $r$. The address and the trapdoor are four field
 elements each, or 256 bits. The note commitment is a Rescue-Prime hash
-of the nine elements. Every commitment is appended to a Merkle tree, and
-the tree's root moves with each block.
+of the nine elements. Each block appends its new commitments to a Merkle
+tree, so the tree's root moves with each block.
 
 Spending a note reveals its nullifier
 $\mathsf{nf} = \mathrm{Rescue}(\mathsf{nk} \,\|\, \mathsf{cm})$, where
 $\mathsf{nk}$ is the spender's key and $\mathsf{cm}$ the commitment. Each
 node keeps the set of revealed nullifiers. A second spend of a note
-reveals the same nullifier and is refused. Nobody can link a nullifier to
+reveals the same nullifier, and nodes refuse it. Nobody can link a nullifier to
 its commitment without $\mathsf{nk}$.
 
 The trapdoor is what hides a note, because its address is public and its
@@ -792,10 +807,10 @@ about $2^{128}$ steps.
 % rfc8439: Sec. 2.8 (AEAD, 256-bit key, 96-bit nonce).
 The sender seals each new note to its receiver. It encapsulates a shared
 secret under the receiver's ML-KEM-1024 key, the category~5 parameter set
-of FIPS~203 \cite{fips203}. The note is then encrypted with
-ChaCha20-Poly1305 \cite{rfc8439} under a key derived from that secret
-with BLAKE3. The plaintext is always padded to a full 512-byte memo, so
-every sealed note is 2,185 bytes long and its length reveals nothing.
+of FIPS~203 \cite{fips203}. It then encrypts the note with
+ChaCha20-Poly1305 \cite{rfc8439} under a key that BLAKE3 derives from
+that secret. The plaintext always carries a full 512-byte memo. Every
+sealed note is therefore 2,185 bytes long, and its length reveals nothing.
 Wallets find their notes by trying to open every sealed note in each
 block.
 
@@ -919,7 +934,7 @@ batch size is public. A 64-note batch carries a proof of about 191~KB and
 about 3.5~seconds to prove.
 
 A wallet whose balance is spread over many notes merges them first. A
-merge is an ordinary shielded transaction that pays two notes to the
+merge is an ordinary shielded transaction. It pays two notes to the
 wallet's own change address. Before submitting a shielded transaction, the
 wallet records the notes it spends and holds them until the transaction
 expires. A failed or repeated submission cannot spend them a second time
