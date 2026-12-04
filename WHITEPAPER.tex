@@ -1268,7 +1268,7 @@ Post-quantum signatures & no & no & no & yes \\
 Proof-of-work & SHA-256 & RandomX & Equihash & RandomX \\
 Privacy & none & mandatory & optional & optional \\
 Hiding proofs & none & ring signatures, range proofs & Groth16, Halo~2 & STARK (Plonky3) \\
-Trusted setup & none & none & Sprout and Sapling & none \\
+Trusted setup & none & none & Sprout and Sapling; none for Orchard & none \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1402,10 +1402,29 @@ ML-DSA-87 \cite{qrlroadmap}.
 % pair". algopq: v42 consensus upgrade (algod v5.0.0); rekeying.
 Algorand signs its state proofs with Falcon keys \cite{algostateproofs}.
 A standard Algorand account uses an Ed25519 key. Since a recent upgrade, its
-owner may rekey it to a Falcon-1024 key instead \cite{algoaccounts,algopq}. CypherCoin differs
-from both in two ways. Its only signature scheme is ML-DSA-87 from the
-first block, and that scheme is stateless, so a wallet never tracks which
-keys it has used.
+owner may rekey it to a Falcon-1024 key instead \cite{algoaccounts,algopq}.
+
+% pearl (tag v1.5.5): README.md:12 (Proof-of-Useful-Work L1); node/LICENSE:3
+% (Pearl Research Labs); wallet/waddrmgr/scoped_manager.go:157-183 (default
+% BIP-86 Taproot keys); node/txscript/opcode.go:264 and 2021-2033
+% (OP_CHECKXMSSSIG 0xde, tapscript only); xmss/src/xmss.cpp:12-29
+% (XMSS-SHAKE256_5_256, height 5, 32 signatures); node/txscript/engine.go:
+% 494-498 and 519-521 (key-path spend), 49-52 and 448-456 (P2MR, no
+% activation height); release notes, PR 463 (wallet "pq" option removed).
+% rfc8391: Sec. 4.1 (a tree of height h signs 2^h messages).
+Pearl, a chain mined by proof of useful work, defaults to Taproot
+addresses with Schnorr keys \cite{pearl}. Its only post-quantum signature
+is XMSS, through an optional tapscript opcode. Its parameter set uses a
+tree of height 5, so one key signs 32 messages \cite{pearl,rfc8391}. The
+Schnorr key path can still spend an address with an XMSS leaf.
+Pearl also accepts the Pay-to-Merkle-Root outputs of BIP~360, a
+script-only form of Taproot, with no activation height. Its release 1.5.5 removed the wallet option that
+created XMSS addresses.
+
+CypherCoin differs from these chains. Its only signature scheme is
+ML-DSA-87, required on every signed transaction from the first block.
+That scheme is stateless, so a wallet never tracks which keys it has
+used.
 
 \subsection{Migration Plans for Existing Chains}
 
@@ -1453,6 +1472,7 @@ Bitcoin & Output without key-path spend; sunset of legacy signatures & Draft BIP
 Ethereum & Emergency fork with STARK recovery & Research proposal \\
 QRL & XMSS, stateful; ML-DSA-87 in QRL~2.0 & Live; QRL~2.0 on testnet \\
 Algorand & Falcon for state proofs and optional for accounts & Live \\
+Pearl & Optional XMSS leaf, 32 signatures per key & Live; wallet option removed \\
 CypherCoin & ML-DSA-87 only, from the first block & This design \\
 \bottomrule
 \end{tabular}
