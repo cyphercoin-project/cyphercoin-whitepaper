@@ -55,11 +55,17 @@ Blockchain, cryptographic agility, ML-DSA, ML-KEM, post-quantum
 cryptography, privacy, proof-of-work, STARK, zero-knowledge proofs.
 \end{IEEEkeywords}
 
+% Quoted exactly from genesis_message_base in the node's src/chain.rs; the
+% last line break stands for the newline before the BlockTime line.
 \begin{center}
-\small\itshape
-``Privacy is not a crime. The digital panopticon is.
-CypherCoin is quantum-proof money for those who refuse to be surveilled.''\\[0.3em]
-\upshape (The genesis block of CypherCoin)
+\small
+\begin{tabular}{@{}c@{}}
+\itshape ``Privacy is not a crime. The digital panopticon is.\\
+\itshape CypherCoin is quantum-proof money\\
+\itshape for those who refuse to be surveilled.\\
+\texttt{BlockTime: 30s}''\\[0.3em]
+(The genesis message of CypherCoin)
+\end{tabular}
 \end{center}
 
 \section{Introduction}
@@ -154,10 +160,10 @@ newer ones, even at some cost in size or speed. Seven principles shaped
 the design.
 
 \begin{enumerate}
-\item \textbf{Quantum resistance at every layer.} Signatures, address
-hashes, transaction ids, Merkle roots, zero-knowledge proofs and the peer
-key exchange all target at least 128-bit security against a quantum
-attacker. No part of the protocol depends on a classical public-key
+\item \textbf{Quantum resistance at every layer.} Signatures, note
+encryption, zero-knowledge proofs and the peer key exchange target
+128-bit security against a quantum attacker. Every hash keeps a 256-bit
+output. No part of the protocol depends on a classical public-key
 primitive.
 \item \textbf{No trusted setup.} A proof system that needs a setup
 ceremony is excluded. A leaked ceremony secret would let its holder
@@ -395,8 +401,8 @@ Figure~\ref{fig:agility} shows the life of a scheme. A release first ships a
 new scheme as registered but not allowed. Nodes can then verify it before
 anyone can use it. A later upgrade adds it to the allowed set, and wallets
 create new keys under it. Funds move to the new scheme when their owners
-next spend them. A new signature scheme must hash a domain tag and its
-identifier with the key, so one key never yields two addresses.
+next spend them. A new scheme must hash a domain tag and its identifier with
+the key, so one key never gives the same address under two schemes.
 
 \begin{figure}[!t]
 \centering
@@ -429,8 +435,9 @@ retired.
 \section{Consensus}
 \label{sec:consensus}
 
-Table~\ref{tab:params} lists the consensus parameters at launch. Each one
-is a field of the rule set, so an upgrade can change it.
+Table~\ref{tab:params} lists the consensus parameters at launch. The lane
+budgets, the base-fee floor, the reward maturity and both per-block caps
+are fields of the rule set. A signalled upgrade can change them.
 
 \begin{table}[!t]
 \caption{Consensus Parameters at Launch}
@@ -626,19 +633,19 @@ about 200~CYPH in all.
 % counted from the shift) and Sec. 5.3 (SlowStartInterval = 20000).
 CypherCoin therefore adopts the slow start of Zcash \cite{zcashspec}. Over
 the first $S = 86{,}400$ blocks, about 30~days, the subsidy rises in a
-straight line. With $r = \lfloor R/S \rfloor$, the subsidy at height $h$
+straight line. With the step $\Delta = \lfloor R/S \rfloor$, the subsidy at height $h$
 follows this rule.
 \begin{equation}
 \mathrm{subsidy}(h) =
 \begin{cases}
-r\,h & h < S/2,\\
-r\,(h+1) & S/2 \le h < S,\\
+\Delta\,h & h < S/2,\\
+\Delta\,(h+1) & S/2 \le h < S,\\
 \bigl\lfloor R / 2^{\lfloor (h - S/2)/H \rfloor} \bigr\rfloor & h \ge S.
 \end{cases}
 \end{equation}
 
-Halvings count from height $S/2$. The ramp withholds exactly what half of
-it would mint at the full subsidy, and the shift pays that back in the
+Halvings count from height $S/2$. The ramp withholds half of what it
+would mint at the full subsidy, and the shift pays that back in the
 first four years. Each subsidy is rounded down, and the genesis block pays
 nothing, so the schedule mints 26,999,998.462488~CYPH in total, just under
 the cap. The last subsidy falls at block 134,443,199, about 128 years
@@ -695,9 +702,9 @@ blocks later, and the fees still go to a public address.
 % eip1559: Abstract ("The base fee per gas is burned").
 Every fee goes to the miner of the block, base fee and tip alike.
 Ethereum Improvement Proposal (EIP) 1559 burns its base fee
-\cite{eip1559}. CypherCoin burns
-nothing, because a fixed cap combined with burning would shrink the supply
-without limit.
+\cite{eip1559}. CypherCoin burns nothing. Under a fixed cap, a burned fee
+would shrink the supply for good. A fee paid to the miner instead funds
+security once the subsidy ends.
 
 % nakamoto2008: Sec. 6 ("the incentive can transition entirely to transaction fees").
 Once the subsidy ends, miners earn fees alone, as in Bitcoin
@@ -760,7 +767,7 @@ below the tip.
 
 % zcashspec: Sec. 3.2 (notes), 3.2.2 (note commitments), 3.2.3 (nullifiers).
 Shielded value lives in notes, as in Zcash \cite{zcashspec}. A note holds a value $v$, a spend address $a$ and a
-random trapdoor $\rho$. The address and the trapdoor are four field
+random trapdoor $r$. The address and the trapdoor are four field
 elements each, or 256 bits. The note commitment is a Rescue-Prime hash
 of the nine elements. Every commitment is appended to a Merkle tree, and
 the tree's root moves with each block.
@@ -772,12 +779,12 @@ node keeps the set of revealed nullifiers. A second spend of a note
 reveals the same nullifier and is refused. Nobody can link a nullifier to
 its commitment without $\mathsf{nk}$.
 
-The trapdoor is what hides a note, since its value can often be guessed
-and its sender knows its address. At 256 bits it resists a
+The trapdoor is what hides a note, because its address is public and its
+value can often be guessed. At 256 bits it resists a
 Grover search at the 128-bit level. The spend address is a full 256-bit
 digest too. Two keys sharing one address could spend the same note under
-two unlinked nullifiers, and finding such a pair now takes about
-$2^{128}$ work.
+two unlinked nullifiers. A classical search for such a pair now takes
+about $2^{128}$ steps.
 
 \subsection{Sealed Notes}
 
@@ -823,10 +830,10 @@ transparent amount.
   pub/.style={box, fill=blue!7, text width=3.5cm, minimum height=0.55cm},
   sub/.style={box, fill=white, text width=2.5cm, minimum height=0.42cm}]
 \node[font=\scriptsize\bfseries] at (0,1.85) {Private to the prover};
-\node[priv] (n1) at (0,1.2) {Spent notes $(v, a, \rho)$, up to two};
+\node[priv] (n1) at (0,1.2) {Spent notes $(v, a, r)$, up to two};
 \node[priv] (n2) at (0,0.4) {Spend key $\mathsf{nk}$};
 \node[priv] (n3) at (0,-0.4) {Merkle paths to the anchor};
-\node[priv] (n4) at (0,-1.2) {New notes $(v', a', \rho')$};
+\node[priv] (n4) at (0,-1.2) {New notes $(v', a', r')$};
 \node[sub] (s1) at (5.4,1.2) {Membership};
 \node[sub] (s2) at (5.4,0.6) {Nullifier};
 \node[sub] (s3) at (5.4,0) {Opening};
@@ -865,8 +872,9 @@ The parameters target 128-bit security against a quantum attacker
 (Table~\ref{tab:stark}). Grover's search roughly halves the number of
 query and grinding bits, so the parameters carry about 256 classical bits.
 Plonky3's own soundness estimate gives that figure at the zero-knowledge
-degree. A spend proof measures about 167~KB and takes about 3~seconds to
-prove on a desktop computer. The verifier caps proofs at 1~MiB, decodes
+degree. A shielded transaction that spends two notes measures about
+167~KB, most of it proof. It took about 3~seconds to prove in our
+measurements. The verifier caps proofs at 1~MiB, decodes
 them strictly and requires the bytes to re-encode identically, so no proof
 has two encodings.
 
@@ -886,7 +894,7 @@ Query grinding & 16 bits \\
 FRI folding arity & 8 \\
 Final polynomial size & 128 \\
 Spend trace & $134 \times 256$ \\
-Spend proof size & about 167~KB \\
+Spend transaction size & about 167~KB \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -903,18 +911,19 @@ the nullifiers before the costly proof.
 
 \subsection{Shielded Batches}
 
-A shielded transaction spends at most two notes. It creates two outputs,
-or 16 or 64 in a shielded batch. The wallet pads a batch with zero-value
-notes sealed to throwaway keys and shuffles the outputs. Only the batch
-size is public. A 64-output batch carries a proof of about 191~KB and
-64 sealed notes, about 5.2~KB per payment. It takes about 3.5~seconds to
-prove.
+A shielded transaction spends at most two notes. It creates two new
+notes, or 16 or 64 in a shielded batch. The wallet pads a batch with
+zero-value notes sealed to throwaway keys and shuffles them. Only the
+batch size is public. A 64-note batch carries a proof of about 191~KB and
+64 sealed notes, about 334~KB in all or 5.2~KB per payment. It takes
+about 3.5~seconds to prove.
 
 A wallet whose balance is spread over many notes merges them first. A
 merge is an ordinary shielded transaction that pays two notes to the
 wallet's own change address. Before submitting a shielded transaction, the
-wallet records the notes it spends. A failed or repeated submission can
-then never spend them a second time.
+wallet records the notes it spends and holds them until the transaction
+expires. A failed or repeated submission cannot spend them a second time
+while the first may still be mined.
 
 \subsection{Anchors}
 
@@ -1047,7 +1056,7 @@ stops the fall.}
 The floor $F$ is 208 base units per billed byte. A transparent transaction
 thus never costs less than 0.001~CYPH. The starting fee is 6,659 per byte,
 about 1\% of the subsidy for a typical transaction. Fullness counts wire
-bytes, not transaction count. A shielded lane full of 167~KB proofs is
+bytes, not transaction count. A shielded lane full of 167~KB transactions is
 full, even though it holds few transactions.
 
 \subsection{Billed Size}
@@ -1090,8 +1099,9 @@ Shielded batch, 64 outputs & 154,496 \\
 \end{table}
 
 The unbilled bytes cannot carry free data. A proof must decode
-canonically, and every sealed note has one fixed length. The receiver
-field of a shielded transaction must hold a fixed placeholder.
+canonically, and every sealed note has one fixed length. A shield, or a
+transfer between shielded addresses, must hold a fixed placeholder in its
+receiver field.
 
 \subsection{The Shielded Fee Rule}
 
@@ -1099,7 +1109,7 @@ A shielded fee is a public input of its proof, so it is fixed at build
 time. Every wallet uses one rule. The fee rate is the lane's next base fee
 plus one full block's step, stated as both the cap and the tip. One full
 block therefore cannot strand the transaction. A shielded transaction pays
-up to 12\% more per byte than the base fee alone, and all of it goes to
+up to 12.5\% more per byte than the base fee alone, and all of it goes to
 the miner. A free choice of fee would reveal which wallet built the
 transaction, so wallets offer no speed setting.
 
@@ -1119,8 +1129,9 @@ full lane for the base fee, so spam of either kind raises its price.
 \subsection{Admission}
 
 A node admits a transaction to its pool only if it pays its lane's next
-base fee. A payment that would leave a new account, or its sender, holding
-less than three minimum fees is dust and is not relayed. A block may still
+base fee. A payment is dust if it would create an account holding less
+than three minimum fees, or leave its sender a nonzero balance below that.
+Nodes do not admit or relay dust. A block may still
 carry it. A pooled shielded transaction can be replaced only by one paying
 an eighth more.
 
@@ -1298,7 +1309,8 @@ with other stripes keep other spans.}
 \end{figure}
 
 Every block's shielded outputs are kept for good, about 2.2~KB each, even
-on pruned nodes. A restored wallet can therefore always find its notes. An
+on pruned nodes. A wallet restored on a node that synced from the first
+block can therefore find all its notes. An
 archive node keeps every block and serves the block explorer.
 
 \subsection{Synchronization}
