@@ -48,7 +48,7 @@ primitive. Privacy is optional, and it covers payments between shielded addresse
 A shielded transaction hides its sender, receiver and amount behind one
 STARK proof built with Plonky3. The proof is zero-knowledge, needs no
 trusted setup and targets 128-bit security even against an attacker with
-a quantum computer. A transaction that spends two notes measures about
+a quantum computer. A shielded transaction that spends two notes measures about
 167~KB and takes about 3~seconds to prove. ML-KEM-1024 seals each new note to its receiver. The
 same key encapsulation secures every peer connection, so recorded traffic
 stays unreadable to a later quantum computer. Blocks follow every
