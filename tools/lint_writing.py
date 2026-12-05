@@ -1,7 +1,8 @@
 """Check WHITEPAPER.tex against the writing rules in .claude/CLAUDE.md.
 
 Reports, per paragraph of prose: sentences over 25 words, paragraphs over
-150 words or 6 sentences, more than one "which", banned words and phrases,
+150 words or 6 sentences (the abstract, one paragraph by IEEE convention, is
+exempt from this one), more than one "which", banned words and phrases,
 colons and em-dashes in sentences, section references, and three sentences
 in a row within 3 words of each other in length.
 """
@@ -65,14 +66,20 @@ def main(path: str) -> int:
     # Headings are exempt from sentence rules: drop them.
     body = re.sub(r"\\(sub)*section\*?\{[^}]*\}", "\n\n", body)
     body = re.sub(r"\\caption\{[^}]*\}", "", body)
-    text = strip_latex(body)
-    pars = [p.strip() for p in re.split(r"\n\s*\n", text) if len(p.split()) > 3]
-    for par in pars:
+    # The abstract is one paragraph (IEEE), so it is exempt from the
+    # paragraph-length rule; every other check still applies to it.
+    abstract_src, rest = body.split("\\end{abstract}", 1)
+    split = lambda t: [p.strip() for p in re.split(r"\n\s*\n", strip_latex(t)) if len(p.split()) > 3]
+    abstract_pars = split(abstract_src)
+    pars = [(p, True) for p in abstract_pars] + [(p, False) for p in split(rest)]
+    for par, in_abstract in pars:
         flat = " ".join(par.split())
         sents = sentences(flat)
         words = len(flat.split())
         head = flat[:60]
-        if words > 150 or len(sents) > 6:
+        if in_abstract and len(abstract_pars) > 1:
+            problems.append(f"abstract must be one paragraph: {head!r}")
+        if not in_abstract and (words > 150 or len(sents) > 6):
             problems.append(f"long paragraph ({words} words, {len(sents)} sentences): {head!r}")
         if len(re.findall(r"\bwhich\b", flat, re.I)) > 1:
             problems.append(f"'which' more than once: {head!r}")

@@ -41,23 +41,22 @@
 CypherCoin is a proof-of-work blockchain for private payments that stay
 secure after large quantum computers exist. Every signature uses
 ML-DSA-87, the lattice signature standard of NIST at its highest security
-category, and no classical signature remains as a fallback. Every address commits to the full
-256-bit BLAKE3 hash of its key, not a shortened one. An optional shielded transaction between
-shielded addresses hides its sender, receiver and amount behind one STARK
-proof built with Plonky3. The proof is zero-knowledge, needs no trusted
-setup and targets 128-bit security against a quantum attacker. A shielded
-transaction that spends two notes measures about 167~KB and takes about
-3~seconds to prove.
-
-ML-KEM-1024 seals each new note to its receiver and secures every peer
-connection, so recorded traffic stays unreadable to a later quantum
-computer. Blocks follow every 30 seconds under RandomX, a proof-of-work
-designed for general-purpose CPUs. Each block has a 2~MB transparent lane
-and a 6~MB shielded lane, each setting its own base fee from its own
-fullness. A shielded
+category, and no classical signature remains as a fallback. Every address
+commits to the full 256-bit BLAKE3 hash of its key.
+Each signed object names its scheme, so an upgrade can swap a broken
+primitive. Privacy is optional, and it covers payments between shielded addresses.
+A shielded transaction hides its sender, receiver and amount behind one
+STARK proof built with Plonky3. The proof is zero-knowledge, needs no
+trusted setup and targets 128-bit security even against an attacker with
+a quantum computer. A transaction that spends two notes measures about
+167~KB and takes about 3~seconds to prove. ML-KEM-1024 seals each new note to its receiver. The
+same key encapsulation secures every peer connection, so recorded traffic
+stays unreadable to a later quantum computer. Blocks follow every
+30 seconds under RandomX, a proof-of-work designed for general-purpose
+CPUs. Each block has a 2~MB transparent lane and a 6~MB shielded lane,
+each with its own base fee. A shielded
 transaction is billed the same 4,827 bytes as a transparent one, so
-privacy costs no more. Every signed object names its scheme, so an upgrade can
-swap a broken primitive. Mining issues the whole supply of at most
+privacy costs no more. Mining issues the whole supply of at most
 27 million CYPH after a 30-day slow start, with no premine, and miners
 receive every fee.
 \end{abstract}
