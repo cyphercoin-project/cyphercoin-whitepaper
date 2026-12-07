@@ -811,29 +811,6 @@ connections \cite{heilman} and two extra block-relay-only peers
 \cite{blockrelayonly}. The desktop application can also run a Tor onion
 service \cite{tor}.
 
-% Sources: Bitcoin [bip340 Motivation; nakamoto2008 Sec. 4]; Monero
-% [zerotomonero Sec. 1.3, 2.4; randomx README; moneroringct;
-% monerobulletproofs]; Zcash [zcashspec Sec. 1.2, 4.1.7, 4.1.13, 5.4.10.2,
-% 5.7, 5.8, 7.7.1; zip224 Motivation].
-\begin{table}[htbp]
-\caption{Comparison with Bitcoin, Monero and Zcash}
-\label{tab:comparison}
-\centering
-\small
-\begin{tabular}{@{}L{2.9cm}L{2.7cm}L{2.6cm}L{3.5cm}L{2.3cm}@{}}
-\toprule
- & Bitcoin & Monero & Zcash & CypherCoin \\
-\midrule
-Signatures & ECDSA, Schnorr (secp256k1) & Ed25519-based & ECDSA, Ed25519, RedJubjub, RedPallas & ML-DSA-87 \\
-Post-quantum signatures & no & no & no & yes \\
-Proof-of-work & SHA-256 & RandomX & Equihash & RandomX \\
-Privacy & none & mandatory & optional & optional \\
-Hiding proofs & none & ring signatures, range proofs & Groth16, Halo~2 & STARK (Plonky3) \\
-Trusted setup & none & none & Sprout and Sapling; none for Orchard & none \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \section{Storage and Synchronization}
 \label{sec:storage}
 
@@ -889,13 +866,16 @@ should use its own node.
 % cryptography, execution, consensus". bip361: phase A (legacy scripts may
 % send only to PQ scripts), phase B (tightened ECDSA and Schnorr
 % verification).
-Table~\ref{tab:comparison} sets CypherCoin beside the three chains closest
-to it. Monero hides every payment with ring signatures, one-time addresses
+Monero and Zcash hide payments in different ways. Monero hides every
+payment with ring signatures, one-time addresses
 and range proofs that need no trusted setup
 \cite{cryptonote,zerotomonero,moneroringct,monerobulletproofs}. Zcash
 proves shielded payments with Groth16, whose parameters came from a
 multi-party ceremony, and with Halo~2, which needs no setup
-\cite{groth16,zcashspec,zip224}. The Quantum Resistant Ledger (QRL)
+\cite{groth16,zcashspec,zip224}.
+
+Other chains are moving to post-quantum signatures. The Quantum Resistant
+Ledger (QRL)
 signs with the stateful XMSS scheme and tests ML-DSA-87 for its successor
 \cite{qrldocs,rfc8391,qrlroadmap}. Bitcoin's draft plans would phase out
 its legacy signatures, so its users must move funds that sit under
