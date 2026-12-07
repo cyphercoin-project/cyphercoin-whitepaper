@@ -20,6 +20,9 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
+% Let long URLs in the references break at hyphens too, so their lines do
+% not stretch.
+\makeatletter\g@addto@macro\UrlBreaks{\do\-}\makeatother
 
 % Shared figure styles: grey boxes for structure, a single accent for
 % what the protocol adds.
@@ -45,7 +48,7 @@ category, and no classical signature remains as a fallback. Every address
 commits to the full 256-bit BLAKE3 hash of its key.
 Each signed object names its scheme, so an upgrade can swap a broken
 primitive. Privacy is optional, and it covers payments between shielded addresses.
-A shielded transaction hides its sender, receiver and amount behind one
+Such a payment hides its sender, receiver and amount behind one
 STARK proof built with Plonky3. The proof is zero-knowledge, needs no
 trusted setup and targets 128-bit security even against an attacker with
 a quantum computer. A shielded transaction that spends two notes measures about
@@ -56,7 +59,7 @@ stays unreadable to a later quantum computer. Blocks follow every
 CPUs. Each block has a 2~MB transparent lane and a 6~MB shielded lane,
 each with its own base fee. A shielded
 transaction is billed the same 4,827 bytes as a transparent one, so
-privacy costs no more. Mining issues the whole supply of at most
+privacy costs about the same. Mining issues the whole supply of at most
 27 million CYPH after a 30-day slow start, with no premine, and miners
 receive every fee.
 \end{abstract}
@@ -175,16 +178,16 @@ the design.
 \item \textbf{Quantum resistance at every layer.} Signatures, note
 encryption, zero-knowledge proofs and the peer key exchange target
 128-bit security against a quantum attacker. Every hash keeps a 256-bit
-output. No part of the protocol depends on a classical public-key
-primitive.
+output. No primitive of the protocol uses classical public-key
+cryptography. Only the optional Tor link of the desktop app does.
 \item \textbf{No trusted setup.} The design excludes any proof system
 that needs a setup ceremony, because a leaked ceremony secret would let
 its holder forge proofs.
 \item \textbf{A fixed supply, issued only by mining.} There is no premine,
 no developer reward and no token sale.
 \item \textbf{Privacy at the price of a normal payment.} A shielded
-transaction is billed the same size as a transparent one, so privacy is
-never the expensive choice.
+transaction is billed the same size as a transparent one, so privacy
+costs about the same as a transparent payment.
 \item \textbf{Bounded resources.} The protocol treats every peer, client
 and on-chain byte as hostile. Each block caps its size, its shielded outputs and the
 permanent state it adds.
@@ -199,8 +202,8 @@ transaction format.
 \section{Cryptographic Foundation}
 \label{sec:crypto}
 
-Table~\ref{tab:primitives} lists every primitive the protocol uses and the
-security level it targets.
+Table~\ref{tab:primitives} lists the main primitives of the protocol and
+the security level each one targets.
 
 \begin{table}[!t]
 \caption{Cryptographic Primitives}
@@ -249,12 +252,14 @@ output, so a library update cannot silently change existing keys.
 
 % blake3: Sec. 1 (256-bit default output), Sec. 4.1 (128-bit security against
 % preimage and collision attacks). grover: abstract (O(sqrt(N)) steps).
-BLAKE3 \cite{blake3} computes every hash outside the zero-knowledge
-circuits. These include block hashes, transaction ids, Merkle roots,
-address hashes and key derivation. BLAKE3 has a 256-bit default output and targets
+BLAKE3 \cite{blake3} computes the block hash, transaction ids, Merkle
+roots and address hashes. It also expands a wallet's seed into keys.
+BLAKE3 has a 256-bit default output and targets
 128-bit security against collision and preimage attacks \cite{blake3}.
 Grover's search lowers a 256-bit preimage search to about $2^{128}$
-steps \cite{grover}, so that target holds against a quantum attacker.
+steps \cite{grover}, so the preimage target holds against a quantum
+attacker. A quantum collision search costs about $2^{85}$ steps
+(Table~\ref{tab:addr}).
 
 % rescueprime: abstract ("arithmetization-oriented hash functions").
 % winterfell: docs for Rp64_256 (field, width 12, 256-bit digest, "target
@@ -577,9 +582,9 @@ peers.
 \subsection{Reorganizations and Deep Forks}
 
 A node never reorganizes more than 100 blocks deep. It ignores a branch
-that forks below that floor, even one with more work. When a peer serves
-such a branch, the node verifies the branch's headers from the fork point
-and counts their work. It halts only if the branch carries strictly more
+that forks below that floor, even one with more work. For such a branch
+forking at most a week back, the node verifies its headers from the fork
+point and counts their work. It halts only if the branch carries strictly more
 work than its own chain, and it saves the halt to disk. It then refuses
 blocks and transactions until its operator resyncs. A cheap halt would let
 anyone stop the network, so nothing weaker than proven work triggers it.
@@ -601,7 +606,7 @@ or stop an upgrade, since each operator still chooses which release to run.
 
 \begin{figure}[!t]
 \centering
-\begin{tikzpicture}[node distance=0.95cm, st/.style={box, text width=1.0cm,
+\begin{tikzpicture}[node distance=0.8cm, st/.style={box, text width=1.2cm,
   minimum height=0.6cm}]
 \node[st] (d) {Defined};
 \node[st, right=of d] (s) {Started};
@@ -757,7 +762,8 @@ pays for its bytes. Only an address's first transaction pays for its key.
 \subsection{Batches}
 
 A batch pays 2 to 100 recipients under one signature. Its amount is the
-total, and each recipient must be a distinct address on the same network.
+total, and each recipient must be a distinct address on the same network,
+other than the sender.
 A batch is billed as one transparent transaction plus 256 bytes per
 recipient. A payment to a fresh address creates an account in the state
 tree, and the 256 bytes cover that leaf.
@@ -817,13 +823,15 @@ block.
 
 % starks: Sec. 1, p. 5 and Sec. 3.3 (transparent, no trusted setup).
 % fri: abstract ("we call it the Fast RS IOPP (FRI)"). plonky3: p3-fri 0.8.0
-% README (FRI-based polynomial commitment scheme), HidingFriPcs (random rows
-% and random codewords), MerkleTreeHidingMmcs (salted leaves).
+% README (FRI-based polynomial commitment scheme), HidingFriPcs ("masks each
+% committed column with N uniform base-field values", random codewords),
+% MerkleTreeHidingMmcs (salted leaves).
 A shielded transaction carries one STARK, a proof that needs no trusted
 setup \cite{starks}. CypherCoin builds it with Plonky3 \cite{plonky3},
 which commits to polynomials with the Fast Reed-Solomon Interactive Oracle
 Proof of Proximity (FRI) \cite{fri}. Plonky3's hiding mode salts every
-Merkle leaf, mixes random rows into the trace and adds random codewords.
+Merkle leaf, masks every committed column with random values and adds
+random codewords.
 Seeded from the operating system's randomness, it makes the proof
 zero-knowledge.
 Figure~\ref{fig:shielded} shows what the proof keeps private and what it
@@ -933,8 +941,8 @@ batch size is public. A 64-note batch carries a proof of about 191~KB and
 about 3.5~seconds to prove.
 
 A wallet whose balance is spread over many notes merges them first. A
-merge is an ordinary shielded transaction. It pays two notes to the
-wallet's own change address. Before submitting a shielded transaction, the
+merge is an ordinary shielded transaction. It spends two notes into one
+note at the wallet's change address. Before submitting a shielded transaction, the
 wallet records the notes it spends and holds them until the transaction
 expires. A failed or repeated submission cannot spend them a second time
 while the first may still be mined.
@@ -1070,7 +1078,7 @@ stops the fall.}
 
 The floor $F$ is 208 base units per billed byte. A transparent transaction
 thus never costs less than 0.001~CYPH. The starting fee is 6,659 base units per byte,
-about 1\% of the subsidy for a typical transaction. Fullness counts wire
+about 1\% of the full subsidy for a typical transaction. Fullness counts wire
 bytes, not transaction count. A shielded lane full of 167~KB transactions is
 full, even though it holds few transactions.
 
@@ -1130,8 +1138,8 @@ transaction, so wallets offer no speed setting.
 
 \subsection{Permanent-State Caps}
 
-Some data outlives pruning. Every node keeps each shielded output and each
-new account for good. Fees cannot bound that growth, because a miner
+Some data outlives pruning. Every node keeps the note commitment of each
+shielded output and each new account for good. Fees cannot bound that growth, because a miner
 filling its own blocks pays the fees to itself.
 
 A block may therefore
@@ -1209,7 +1217,9 @@ sizes and timing still hint at message sizes.
 
 Every message uses a compact binary encoding with one canonical form.
 Every length in a message must fit the bytes that remain, so decoding never
-allocates more memory than its input. A frame holds at most 1~MiB.
+allocates more memory than its input. A frame holds at most 1~MiB. The
+sender compresses a frame with zstd when that makes it smaller, and the
+receiver refuses one that decompresses past 1~MiB.
 
 % bip152: HeaderAndShortIDs (header, short ids, the coinbase prefilled);
 % receivers match short ids against their mempool.
@@ -1297,8 +1307,9 @@ Monero's pruned nodes share their signature data in random eighths
 A node cuts the history into spans of 1,024 blocks and draws an 8-bit
 stripe $s$ at random. At level $k$, it keeps span $i$ only if
 $i \equiv s \pmod{2^k}$. The level rises until the spans it keeps fit in
-the half of the budget left after the newest blocks. A node announces its
-stripe, so a syncing peer can ask a node that holds each block.
+the half of the budget left after the newest blocks. Past level~8, the
+node drops its oldest kept spans first. A node announces only the stripe
+bits its level uses, so a syncing peer can ask a node that holds each block.
 Figure~\ref{fig:prune} shows an example.
 
 \begin{figure}[!t]
@@ -1323,9 +1334,11 @@ with other stripes keep other spans.}
 \label{fig:prune}
 \end{figure}
 
-Every node keeps each block's shielded outputs for good, about 2.2~KB
-each, pruned nodes included. A wallet restored on a node that synced from the first
-block can therefore find all its notes. An
+A node that synced from the first block keeps each block's shielded
+outputs for good, about 2.2~KB each, even when it prunes. A wallet
+restored on such a node can therefore find all its notes. A node that
+started from a snapshot holds no sealed notes from below the snapshot, so
+a wallet restored on it misses older notes. An
 archive node keeps every block and serves the block explorer.
 
 \subsection{Synchronization}
@@ -1362,14 +1375,15 @@ out-mining the network.
 \subsection{Privacy Chains}
 
 % cryptonote: Sec. 4.3-4.4; zerotomonero: Sec. 1.3. moneroringct: The Basics.
-% monerobulletproofs: The Basics. zcashspec: Sec. 1.2 (optional privacy),
+% monerobulletproofs: The Basics. zcashspec: Sec. 1.2 (transparent and
+% shielded transfers),
 % Sec. 5.4.10.2 and 5.8 (Groth16, MPC parameters). groth16: abstract, Sec. 2.2.
 % zip224: Motivation and Specification (Halo 2, no structured reference string).
 Table~\ref{tab:comparison} compares CypherCoin with three chains. Monero hides senders with ring signatures and
 receivers with one-time addresses \cite{cryptonote,zerotomonero}. It
 hides every amount \cite{moneroringct}, and its range proofs need no
-trusted setup \cite{monerobulletproofs}. Zcash makes
-privacy optional, and its Sapling proofs use Groth16 \cite{groth16} with
+trusted setup \cite{monerobulletproofs}. Zcash offers transparent and
+shielded payments side by side, and its Sapling proofs use Groth16 \cite{groth16} with
 parameters from a multi-party ceremony \cite{zcashspec}. Its Orchard proofs use Halo~2, which needs no trusted
 setup \cite{zip224}. In all three chains, signatures rest on elliptic
 curves.
@@ -1497,7 +1511,8 @@ shielded pool equal to the minted supply. A forged proof would still have
 to pass that check.
 
 \textbf{Denial of service.} Lanes, the shielded-output cap and the state
-cap bound every block, and decoders never allocate more than their input. Nodes check
+cap bound every block, and no decoder allocates more than its input or
+the 1~MiB frame limit. Nodes check
 cheap rules before signatures and nullifiers before proofs.
 
 \textbf{Limits of privacy.} Fees, batch sizes and timing are public. A
@@ -1517,6 +1532,9 @@ receive every fee from a supply issued only by mining. The result is
 private money whose security does not rest on problems that quantum
 computers are known to solve.
 
+% Start a new column at this reference, so the two columns of the last
+% page come out even.
+\IEEEtriggeratref{52}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
