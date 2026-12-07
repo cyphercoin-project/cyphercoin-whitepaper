@@ -242,12 +242,12 @@ mainnet address. A mainnet address has 64 characters.
 % bip141: Witness program (P2WPKH, "The HASH160 of the public key must match
 % the 20-byte witness program"). bht: abstract and the remark after Theorem 2
 % (any function with a domain larger than its range).
-Two public keys with the same address could both spend from it. Bitcoin's
-key-hash addresses commit to a 160-bit hash \cite{bip141}. The quantum
-collision search of Brassard, H\o{}yer and Tapp (BHT) needs about
-$2^{n/3}$ steps for an $n$-bit hash \cite{bht}. For 160 bits that is
-$2^{53}$. CypherCoin keeps the full 256-bit hash and raises that cost to
-about $2^{85}$ (Table~\ref{tab:addr}).
+Two public keys with the same address could both spend from it. The
+quantum collision search of Brassard, H\o{}yer and Tapp (BHT) needs about
+$2^{n/3}$ steps for an $n$-bit hash \cite{bht}. A 160-bit address hash
+\cite{bip141} would fall after about $2^{53}$ steps. CypherCoin keeps the
+full 256-bit hash, so the search costs about $2^{85}$
+(Table~\ref{tab:addr}).
 
 \begin{table}[htbp]
 \caption{Address Collision Resistance}
@@ -481,9 +481,9 @@ shielded transactions.
 % zip316: Deriving Internal Keys ("A holder of the external IVK cannot
 % derive the internal IVK").
 An incoming viewing key opens the notes paid to a wallet but cannot spend
-them. Change goes to an internal address that this key cannot open, as
-Zcash wallets keep change apart \cite{zip32,zip316}. The key thus shows
-payments received, not the leftover of every spend. A payment proof
+them. Change goes to an internal address that this key cannot open
+\cite{zip32,zip316}, so the key shows payments received but not the
+leftover of every spend. A payment proof
 reveals the opening of one note, so a payee can show an auditor one
 payment and nothing else.
 
@@ -534,27 +534,25 @@ random programs in a virtual machine and needs about 2~GiB of memory for
 fast mining. An ordinary desktop CPU therefore stays an efficient miner.
 Difficulty $D$ is the expected number of hashes per block, and a block's
 RandomX hash, read as a 256-bit integer $H$, must satisfy
-$H \cdot D < 2^{256}$. Nodes follow the valid chain with the most work,
-as in Bitcoin \cite{nakamoto2008}.
+$H \cdot D < 2^{256}$. Nodes follow the valid chain with the most work
+\cite{nakamoto2008}.
 
 % lwma: issue #3, LWMA description (average difficulty times the target over
-% the linearly weighted average of solve times) and LWMA-1 code (solve times
-% capped at 6T).
-Each block's difficulty comes from a modified form of Zawy's linearly
-weighted moving average (LWMA) over the last 60 blocks \cite{lwma}.
-Newer blocks count more, and one step can raise the difficulty at most
-tenfold. Zawy's version caps each solve time \cite{lwma}. Here solve
-times count unclamped, so a block stamped early and the honest block
-after it cancel exactly.
+% the linearly weighted average of solve times).
+Each block's difficulty comes from a linearly weighted moving average
+(LWMA) of the last 60 blocks \cite{lwma}. Newer blocks count more. One
+step can raise the difficulty at most tenfold. Solve times count
+unclamped, so a block stamped early and the honest block after it cancel
+exactly.
 
 \subsection{Block Time and Timestamps}
 
 % bip113: Abstract (median of the last 11 blocks).
 The target block time is 30~seconds. A block must cross the network well
-inside that time, or honest work goes to stale blocks. CypherCoin blocks
-are large and may cross Tor, so 30~seconds keeps a wide margin. A
-timestamp must be at least the median of the 11 blocks before it, the
-median time past of BIP~113 \cite{bip113}. It may lie at most 300~seconds below its parent and
+inside that time, or honest work goes to stale blocks. Thirty seconds
+leaves room for large blocks that may cross Tor. A
+timestamp must be at least the median of the 11 blocks before it
+\cite{bip113}. It may lie at most 300~seconds below its parent and
 300~seconds past the node's clock. In a simulation, miners with 45\% of
 the hashrate who game timestamps moved the block time by less than 10\%.
 
@@ -566,8 +564,8 @@ the node only if its headers prove strictly more work than the node's
 own chain, and the operator then decides. A cheap halt would let anyone
 stop the network, so nothing weaker triggers it.
 
-Upgrades adapt the version bits of Bitcoin \cite{bip9}. An upgrade locks
-in when 90\% of the blocks in one 2,880-block period signal for it. It
+Miners signal for an upgrade with a bit in the block header \cite{bip9}.
+An upgrade locks in when 90\% of the blocks in one 2,880-block period signal for it. It
 activates 14 periods later, two weeks' notice for outdated nodes.
 Signalling can only delay or stop an upgrade, since each operator still
 chooses which release to run. Every transaction signs a branch id for the
@@ -585,8 +583,8 @@ sale. The full subsidy is 3.21428571~CYPH per block and halves every
 % halvings counted from the shift) and Sec. 5.3 (SlowStartInterval = 20000).
 The difficulty starts at its floor and needs 60 blocks to find the real
 hashrate. A full subsidy from block one would let the first miner take
-those blocks almost free, about 200~CYPH in all. CypherCoin therefore
-adopts the slow start of Zcash \cite{zcashspec}. Over the first 86,400
+those blocks almost free, about 200~CYPH in all. The subsidy therefore
+starts slowly \cite{zcashspec}. Over the first 86,400
 blocks, about 30~days, the subsidy rises in a straight line from zero.
 Halvings count from the middle of that ramp, so the first four years pay
 back what the ramp withheld.
@@ -622,14 +620,13 @@ of the rest in each later halving period.}
 \label{fig:supply}
 \end{figure}
 
-% eip1559: Abstract ("The base fee per gas is burned"). nakamoto2008: Sec. 6
-% ("the incentive can transition entirely to transaction fees").
+% nakamoto2008: Sec. 6 ("the incentive can transition entirely to
+% transaction fees").
 A block's reward is its subsidy plus its fees, and nodes lock it for 240
 blocks, longer than the 100-block reorganization limit. A miner may take
-the subsidy into a shielded note. Every fee goes to the miner, and
-nothing is burned, unlike the base fee of Ethereum Improvement Proposal
-(EIP) 1559 \cite{eip1559}. Once the subsidy ends, fees alone pay miners,
-as Bitcoin plans \cite{nakamoto2008}.
+the subsidy into a shielded note. Every fee goes to the miner and nothing
+is burned, so fees alone pay miners once the subsidy ends
+\cite{nakamoto2008}.
 
 \section{Fee Market}
 \label{sec:fees}
@@ -670,7 +667,7 @@ field.}
 
 % eip1559: Specification (BASE_FEE_MAX_CHANGE_DENOMINATOR = 8, target half
 % the gas limit, no floor). The 90% target and the floor are CypherCoin's.
-Each lane has its own base fee, adapted from EIP-1559 \cite{eip1559}. A
+Each lane has its own base fee \cite{eip1559}. A
 full lane raises the fee by 12.5\%, and an empty lane lowers it by
 12.5\%. The fee holds while a lane stays 90\% full (Fig.~\ref{fig:basefee}).
 It never falls below 208 base units per billed byte, so a transparent
@@ -705,10 +702,8 @@ A transaction pays its fee rate times its billed size
 bytes, a 200-byte body plus one signature. A shielded transaction is
 billed the same, since its proof and sealed notes are left out of the
 billed size. Those bytes still fill the shielded lane and raise only its
-base fee. Every node keeps each shielded output for good,
-so a batch pays for each note it creates. Zcash Improvement Proposal
-(ZIP) 317 likewise charges for each logical action beyond two
-\cite{zip317}.
+base fee. Every node keeps each shielded output for good, so a batch pays
+for each note it creates \cite{zip317}.
 
 \begin{table}[htbp]
 \caption{Billed Sizes}
@@ -748,17 +743,14 @@ Mainnet, testnet and the development network differ in magic bytes, chain
 id and genesis hash, and a connection must match all three.
 
 % fips203: KEM flow (encapsulation key out, ciphertext back). rfc8439: Sec.
-% 2.8 (AEAD). bip324: Handshake (ephemeral secp256k1 keys); Motivation
-% ("unauthenticated, opportunistic transport encryption"). shor,
-% prooszalka: abstracts.
+% 2.8 (AEAD).
 Every peer connection is encrypted. The dialer sends a fresh ML-KEM-1024
 key \cite{fips203}, and the listener answers with a ciphertext. Both
 sides derive ChaCha20-Poly1305 keys \cite{rfc8439} from the shared
-secret. Bitcoin's BIP~324 uses an elliptic-curve key exchange
-\cite{bip324}, which Shor's algorithm breaks \cite{shor,prooszalka}. A
-recording of that traffic could be read once a quantum computer exists.
-Like BIP~324, the scheme is unauthenticated, so it stops passive
-observers but not an active attacker on the path.
+secret. No step uses an elliptic curve, so a recording of the traffic
+stays unreadable to a later quantum computer. The scheme is
+unauthenticated, so it stops passive observers but not an active attacker
+on the path.
 
 % bip152: HeaderAndShortIDs (header, short ids, the coinbase prefilled).
 % dandelionpp: Sec. 4 (own transactions on one stem relay, fluff when the
@@ -804,14 +796,12 @@ Trusted setup & none & none & Sprout and Sapling; none for Orchard & none \\
 Account state lives in a sparse Merkle tree, and every block header
 commits to its root. Nodes prune by default. A node keeps at least the
 last two days of blocks, and more if they fit a 20~GB budget. Pruning
-nodes share the older history between them, as Monero's pruned nodes do
-\cite{moneropruning}. A node that synced from the first block keeps every
+nodes share the older history between them \cite{moneropruning}. A node that synced from the first block keeps every
 shielded output for good, so a restored wallet finds all its notes.
 
 % assumevalid: "Introduction of assumed-valid blocks". assumeutxo: Loading a
 % snapshot (hash hardcoded in the source).
-A release may pin one block as assumed valid, as Bitcoin Core does
-\cite{assumevalid}. Blocks on the header chain to it skip signature and
+A release may pin one block as assumed valid \cite{assumevalid}. Blocks on the header chain to it skip signature and
 proof checks, and every other check still runs. A node may also start
 from the state snapshot that its release pins \cite{assumeutxo}. The
 command-line wallet checks its node's headers against proof-of-work and
@@ -839,25 +829,6 @@ to pass that check.
 no decoder allocates more than its input. Nodes check cheap rules before
 signatures and nullifiers before proofs.
 
-\begin{table}[htbp]
-\caption{Post-Quantum Approaches}
-\label{tab:pqwork}
-\centering
-\footnotesize
-\begin{tabular}{@{}L{1.55cm}L{3.55cm}L{2.5cm}@{}}
-\toprule
-Chain & Post-quantum signatures & Status \\
-\midrule
-Bitcoin & Output without key-path spend; sunset of legacy signatures & Draft BIPs 360 and 361 \\
-Ethereum & Emergency fork with STARK recovery & Research proposal \\
-QRL & XMSS, stateful; ML-DSA-87 in QRL~2.0 & Live; QRL~2.0 on testnet \\
-Algorand & Falcon for state proofs and optional for accounts & Live \\
-Pearl & Optional XMSS leaf, 32 signatures per key & Live \\
-CypherCoin & ML-DSA-87 only, from the first block & This design \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \textbf{Limits of privacy.} Fees, batch sizes and timing are public. A
 node serving a wallet's scans learns which notes it spends, so a wallet
 should use its own node.
@@ -866,18 +837,24 @@ should use its own node.
 \label{sec:related}
 
 % cryptonote: Sec. 4.3-4.4; zerotomonero: Sec. 1.3. moneroringct: The Basics.
-% monerobulletproofs: The Basics. zcashspec: Sec. 1.2 (transparent and
-% shielded transfers), Sec. 5.4.10.2 and 5.8 (Groth16, MPC parameters).
-% groth16: abstract. zip224: Motivation (Halo 2, no structured reference
-% string).
-Table~\ref{tab:comparison} compares CypherCoin with three chains. Monero
-hides senders with ring signatures and receivers with one-time addresses
-\cite{cryptonote,zerotomonero}. It hides every amount
-\cite{moneroringct}, and its range proofs need no trusted setup
-\cite{monerobulletproofs}. Zcash offers transparent and shielded payments
-side by side, and its Sapling proofs use Groth16 \cite{groth16} with
-parameters from a multi-party ceremony \cite{zcashspec}. Its Orchard
-proofs use Halo~2, which needs no trusted setup \cite{zip224}.
+% monerobulletproofs: The Basics. zcashspec: Sec. 5.4.10.2 and 5.8 (Groth16,
+% MPC parameters). groth16: abstract. zip224: Motivation (Halo 2, no
+% structured reference string). qrldocs: "The QRL has deployed XMSS".
+% rfc8391: Sec. 1.1 (stateful). qrlroadmap: Testnet V2, "ML-DSA-87 across
+% cryptography, execution, consensus". bip361: phase A (legacy scripts may
+% send only to PQ scripts), phase B (tightened ECDSA and Schnorr
+% verification).
+Table~\ref{tab:comparison} sets CypherCoin beside the three chains closest
+to it. Monero hides every payment with ring signatures, one-time addresses
+and range proofs that need no trusted setup
+\cite{cryptonote,zerotomonero,moneroringct,monerobulletproofs}. Zcash
+proves shielded payments with Groth16, whose parameters came from a
+multi-party ceremony, and with Halo~2, which needs no setup
+\cite{groth16,zcashspec,zip224}. The Quantum Resistant Ledger (QRL)
+signs with the stateful XMSS scheme and tests ML-DSA-87 for its successor
+\cite{qrldocs,rfc8391,qrlroadmap}. Bitcoin's draft plans would phase out
+its legacy signatures, so its users must move funds that sit under
+elliptic-curve keys \cite{bip361}. CypherCoin has no such funds.
 
 CypherCoin pays for its quantum security in size. A transparent
 transaction is about 4.8~KB and a shielded one about 167~KB. Optional
@@ -885,39 +862,10 @@ privacy also yields a smaller anonymity set than Monero's. CypherCoin
 bills a shielded transaction like a transparent one to make privacy the
 normal choice.
 
-% qrldocs: "The QRL has deployed XMSS". rfc8391: Sec. 1.1 ("If a secret key
-% state is used twice, no cryptographic security guarantees remain").
-% qrlroadmap: Testnet V2, "ML-DSA-87 across cryptography, execution,
-% consensus". algostateproofs: Falcon keys for state proofs. algoaccounts:
-% "Standard accounts can also be secured by a quantum-resistant Falcon-1024
-% key". pearl (tag v1.5.5): xmss/src/xmss.cpp:12-29 (height 5, 32
-% signatures); node/txscript/opcode.go (OP_CHECKXMSSSIG, tapscript only).
-Some chains already use post-quantum signatures (Table~\ref{tab:pqwork}).
-The Quantum Resistant Ledger (QRL) signs with XMSS \cite{qrldocs}, a
-stateful hash-based scheme. A reused key state leaves no security
-guarantee \cite{rfc8391}. Its successor, QRL~2.0, runs on a public
-testnet with ML-DSA-87 \cite{qrlroadmap}. Algorand signs its state proofs
-with Falcon and lets an owner rekey an account to Falcon-1024
-\cite{algostateproofs,algoaccounts}. Pearl offers XMSS only as an
-optional script, with 32 signatures per key \cite{pearl}.
-
-% bip360: Abstract (P2TR with the key path spend removed). bip361: phase A
-% (legacy scripts may send only to PQ scripts), phase B (tightened ECDSA and
-% Schnorr verification); "Requires: TBD Post Quantum Signature BIP".
-% buterin2024: steps 1-4 (EOA transactions disabled; STARK proof of the
-% seed the key was derived from).
-For Bitcoin, the draft BIP~360 removes the key-path spend of Taproot
-outputs \cite{bip360}. The draft BIP~361 would phase out legacy
-signatures in two steps \cite{bip361}. For Ethereum, Buterin outlines an
-emergency fork that recovers accounts with a STARK proof of their seed
-\cite{buterin2024}. Each plan must move funds that already sit under
-elliptic-curve keys. CypherCoin holds no such funds, since it requires
-stateless ML-DSA-87 from the first block.
-
 \section{Conclusion}
 
-CypherCoin keeps Bitcoin's proof-of-work model and fixed supply and
-replaces the parts a quantum computer would break. Its signatures, note
+CypherCoin is proof-of-work money with a fixed supply, and no primitive
+of its protocol rests on elliptic curves. Its signatures, note
 encryption, peer encryption and proofs all target 128-bit security
 against a quantum attacker. A shielded transaction is billed the same
 size as a transparent one. Two items remain open. The STARK construction
@@ -925,6 +873,6 @@ needs an independent external audit, and a live network must measure its
 stale rate before the block time can be shortened.
 
 \bibliographystyle{IEEEtran}
-{\small\bibliography{references}}
+{\footnotesize\bibliography{references}}
 
 \end{document}

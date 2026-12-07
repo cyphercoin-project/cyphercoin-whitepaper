@@ -350,14 +350,6 @@
 % Handshake (ephemeral secp256k1 keys, ElligatorSwift, X-only ECDH);
 % Motivation ("unauthenticated, opportunistic transport encryption"); Goals
 % (confidentiality against passive attacks).
-@misc{bip324,
-  author       = {Dhruv Mehta and Tim Ruffing and Jonas Schnelli and Pieter Wuille},
-  title        = {{BIP} 324: Version 2 {P2P} Encrypted Transport Protocol},
-  year         = {2019},
-  url          = {https://github.com/bitcoin/bips/blob/master/bip-0324.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % "Introduction of assumed-valid blocks": skip script checks for ancestors of
 % the assumed-valid block.
 @misc{assumevalid,
@@ -592,49 +584,16 @@
 }
 
 % "each participants' signature is produced using quantum-safe Falcon keys".
-@misc{algostateproofs,
-  author       = {{Algorand Foundation}},
-  title        = {State Proofs},
-  howpublished = {Algorand developer documentation},
-  url          = {https://dev.algorand.co/concepts/protocol/state-proofs/},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Standard Accounts ("can also be secured by a quantum-resistant Falcon-1024
 % key instead of an Ed25519 key pair").
-@misc{algoaccounts,
-  author       = {{Algorand Foundation}},
-  title        = {Accounts Overview},
-  howpublished = {Algorand developer documentation},
-  url          = {https://dev.algorand.co/concepts/accounts/overview/},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Post-quantum signatures arrive with the v42 consensus upgrade (algod v5.0.0);
 % rekeying moves an account to a Falcon key.
 % Tag v1.5.5 (commit d7c517d, Oct. 28, 2026): README.md:12; node/LICENSE:3;
 % wallet/waddrmgr/scoped_manager.go:157-183; node/txscript/opcode.go:264;
 % node/txscript/engine.go:49-52, 448-456, 494-498, 519-521;
 % xmss/src/xmss.cpp:12-29; release notes (PR 463).
-@misc{pearl,
-  author       = {{Pearl Research Labs}},
-  title        = {Pearl: Monorepo for the {Pearl} Network, Release v1.5.5},
-  year         = {2026},
-  month        = oct,
-  url          = {https://github.com/pearl-research-labs/pearl/tree/v1.5.5},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Draft. Abstract (P2TR "with the key path spend removed"); "does not include
 % the introduction of post-quantum signature schemes".
-@misc{bip360,
-  author       = {Hunter Beast and Ethan Heilman and Isabel Foxen Duke},
-  title        = {{BIP} 360: Pay-to-Merkle-Root ({P2MR})},
-  year         = {2024},
-  url          = {https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Draft, assigned 2026-02-11. Specification: phase A ("Permitted sends are
 % from legacy scripts to PQ scripts", 160,000 blocks, about 3 years, after
 % activation); phase B ("nodes tighten requirements on verification of
@@ -652,12 +611,3 @@
 % Steps 1-4: "Traditional EOA-based transactions are disabled"; a STARK proof
 % of knowledge of the private preimage x behind the key (e.g. a BIP-32 seed);
 % the account then becomes a smart contract wallet.
-@misc{buterin2024,
-  author       = {Vitalik Buterin},
-  title        = {How to Hard-Fork to Save Most Users' Funds in a Quantum Emergency},
-  howpublished = {Ethereum Research forum},
-  year         = {2024},
-  month        = mar,
-  url          = {https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
