@@ -106,26 +106,11 @@ records. Monero and Zcash hide payments \cite{zerotomonero,zcashspec}.
 Their signatures also rest on elliptic curves \cite{zerotomonero,zcashspec},
 so a quantum computer could forge them too.
 
-CypherCoin answers the two problems together. Its public-key
-cryptography is lattice-based, its proofs are hash-based, and the user
-chooses privacy for each payment. Figure~\ref{fig:overview} shows each layer and the primitive it
-rests on. The main parts follow.
-\begin{itemize}
-\item Signatures under the Module-Lattice-Based Digital Signature
-Algorithm (ML-DSA) at its parameter set ML-DSA-87, and full 256-bit
-address hashes.
-\item Shielded transactions proven by one composed scalable transparent
-argument of knowledge (STARK) in a zero-knowledge mode, with parameters
-for 128-bit quantum security.
-\item Two block lanes with separate base fees, so shielded and
-transparent demand never price each other.
-\item A launch with no premine, a slow start of the subsidy, and every
-fee paid to miners.
-\item Peer connections encrypted under a post-quantum key exchange, with
-Dandelion++ transaction relay and eclipse defences.
-\end{itemize}
-The paper describes each layer and then relates the design to Bitcoin,
-Monero, Zcash and other post-quantum work.
+CypherCoin solves both problems in one chain. It signs with a lattice
+scheme and hides payments with a scalable transparent argument of
+knowledge (STARK), a hash-based proof. The user chooses privacy for each
+payment. Figure~\ref{fig:overview} shows each layer and
+the primitive it rests on.
 
 \begin{figure*}[!t]
 \centering
@@ -170,9 +155,7 @@ encapsulation and a hash-based STARK.}
 \section{Design Principles}
 \label{sec:goals}
 
-The protocol prefers mature primitives with a known security record to
-newer ones, even at some cost in size or speed. Seven principles shaped
-the design.
+Seven principles shaped the design.
 
 \begin{enumerate}
 \item \textbf{Quantum resistance at every layer.} Signatures, note
@@ -186,16 +169,15 @@ its holder forge proofs.
 \item \textbf{A fixed supply, issued only by mining.} There is no premine,
 no developer reward and no token sale.
 \item \textbf{Privacy at the price of a normal payment.} A shielded
-transaction is billed the same size as a transparent one, so privacy
-costs about the same as a transparent payment.
-\item \textbf{Bounded resources.} The protocol treats every peer, client
-and on-chain byte as hostile. Each block caps its size, its shielded outputs and the
-permanent state it adds.
+transaction is billed the same size as a transparent one.
+\item \textbf{Bounded resources.} Each block caps its size, its shielded
+outputs and the permanent state it adds. No decoder allocates more memory
+than its input.
 \item \textbf{Change only in the open.} Consensus rules change only
 through upgrades that miners signal for. No developer key can halt the
 chain or change the supply.
 \item \textbf{Replaceable cryptography.} Every signed object names its
-scheme. An upgrade can then replace a broken primitive without a new
+scheme, so an upgrade can replace a broken primitive without a new
 transaction format.
 \end{enumerate}
 
@@ -231,8 +213,8 @@ Proof-of-work & RandomX \cite{randomx} & -- \\
 % fips204: Sec. 1 (derived from CRYSTALS-Dilithium), Sec. 3.2 (MLWE and
 % SelfTargetMSIS), Sec. 4 Table 1 (category 5) and Table 2 (sizes).
 The National Institute of Standards and Technology (NIST) standardized
-ML-DSA in Federal Information Processing Standard (FIPS) 204
-\cite{fips204}. Every signed transaction uses ML-DSA-87, its parameter
+the Module-Lattice-Based Digital Signature Algorithm (ML-DSA) in Federal
+Information Processing Standard (FIPS) 204 \cite{fips204}. Every signed transaction uses ML-DSA-87, its parameter
 set for security category~5. ML-DSA derives from
 CRYSTALS-Dilithium \cite{dilithium}. Its security rests on the Module
 Learning With Errors problem and a variant of the Module Short Integer
@@ -327,54 +309,33 @@ Hash width & Classical & Quantum (BHT) \\
 \end{tabular}
 \end{table}
 
-% bip350: Specification (constant 0x2bc830a3); Appendix (Bech32's guarantee
-% for substitutions kept). bip173: Specification (any error affecting at most
-% 4 characters; strings of at most 90 characters; the human-readable part is
-% fed into the checksum); Decoding (decoders check the network's prefix).
-Bech32m \cite{bip350} keeps the checksum of Bech32 \cite{bip173} with a
-corrected constant. In a string of up to 90 characters, the checksum is
-guaranteed to detect any substitution of up to four characters
-\cite{bip173,bip350}. The prefix enters the checksum computation, and a
+% bip173: Specification (the human-readable part is fed into the checksum);
+% Decoding (decoders check the network's prefix). bip350: Specification
+% (Bech32m keeps Bech32's checksum with a new constant).
+The prefix enters the checksum of Bech32m \cite{bip173,bip350}, and a
 decoder accepts only its own network's prefix. A testnet address therefore
 never decodes as a mainnet address.
 
 \section{Cryptographic Agility}
 \label{sec:agility}
 
-% rfc7696: Sec. 1 ("it is certain that they will get better"; "Algorithm
-% agility is achieved when a protocol can easily migrate from one algorithm
-% suite to another"). ott2019: Executive Summary and Sec. 1.2 (migrations
-% "take a decade or more"). nistcswp39: Abstract and Executive Summary
-% (crypto agility; the PQC transition "will certainly not be the last").
+% rfc7696: Sec. 1 ("it is certain that they will get better"). ott2019:
+% Executive Summary and Sec. 1.2 (migrations "take a decade or more").
 % nistir8547 (final): Sec. 4.1.1, Table 2 (deprecate after 2030, disallow
 % after 2035).
-Cryptanalysis only improves. Request for Comments (RFC) 7696 states that
-attacks on algorithms will get better \cite{rfc7696}. It calls a protocol
-agile when it can easily migrate from one algorithm suite to another. Past
-migrations, such as SHA-1 to SHA-2 or RSA to elliptic curves, took a
-decade or more to complete \cite{ott2019}.
-
-NIST describes crypto agility as the capability to replace and adapt
-algorithms while preserving security and ongoing operations
-\cite{nistcswp39}. It warns that the move to post-quantum cryptography
-will not be the last. NIST will deprecate every quantum-vulnerable
-signature algorithm after 2030 and disallow them under its standards
-after 2035 \cite{nistir8547}.
-
-A blockchain cannot replace its cryptography by decree. Every node shares
-its rules, and its old blocks must verify for good. CypherCoin
-therefore built its path to the next algorithm before launch.
-That path rests on three parts, a registry of schemes, signed identifiers
-and allowed sets for each height.
+Attacks on cryptographic algorithms get better over time \cite{rfc7696}.
+Past migrations, such as SHA-1 to SHA-2 or RSA to elliptic curves, took a
+decade or more \cite{ott2019}. NIST will deprecate every
+quantum-vulnerable signature algorithm after 2030 and disallow them under
+its standards after 2035 \cite{nistir8547}. A blockchain cannot replace
+its cryptography by decree. Every node shares its rules, and old blocks
+must verify for good. CypherCoin therefore built its path to the
+next algorithm before launch, in three parts.
 
 \subsection{A Registry of Schemes}
 
-% rfc7696: Sec. 2.1 ("The protocol MUST include a mechanism to identify the
-% algorithm or suite that is being used").
-RFC~7696 requires a protocol of the Internet Engineering Task Force
-(IETF) to identify the algorithm in use
-\cite{rfc7696}. CypherCoin keeps a registry for three kinds of scheme,
-each with a one-byte identifier (Table~\ref{tab:registry}). The registry
+CypherCoin keeps a registry for three kinds of scheme, each with a
+one-byte identifier (Table~\ref{tab:registry}). The registry
 gives each scheme's sizes and its verifier. Transaction code reads them
 from there and never from constants, so a new scheme needs no change to
 the transaction format.
@@ -399,8 +360,8 @@ Proof system & Proof-system field & 3: Plonky3 STARK over Rescue-Prime & 1 and 2
 
 % rfc7696: Sec. 2.4 ("If selection is not integrity protected, then the
 % protocol will be subject to a downgrade attack").
-RFC~7696 warns that an unprotected choice of algorithm invites a downgrade
-attack \cite{rfc7696}. A signature or a proof covers every identifier in
+An unprotected choice of algorithm invites a downgrade attack
+\cite{rfc7696}. A signature or a proof covers every identifier in
 CypherCoin, so nobody can swap a scheme without breaking one. A
 signature scheme is the version byte of the sender's address, and the
 address must equal the hash of the key under that scheme. A sealed note
@@ -410,15 +371,10 @@ digest.
 
 \subsection{Allowed Sets}
 
-The schemes a block may use form a consensus rule for each height. Nodes
-check it beside the branch check, in block validation, at pool admission
-and in the miner. It never enters the cached verdict on a transaction,
-because that verdict holds at every height. A rule that depends on height
-inside it would split consensus between nodes.
-
+The schemes a block may use are a consensus rule for each height.
 Figure~\ref{fig:agility} shows the life of a scheme. A release first ships a
-new scheme as registered but not allowed. Nodes can then verify it before
-anyone can use it. A later upgrade adds it to the allowed set, and wallets
+new scheme as registered but not allowed, so nodes can verify it before
+anyone uses it. A later upgrade adds it to the allowed set, and wallets
 create new keys under it. Funds move to the new scheme when their owners
 next spend them. A new scheme must hash a domain tag and its identifier with
 the key, so one key never gives the same address under two schemes.
@@ -497,7 +453,7 @@ Every network uses RandomX version~1 proof-of-work \cite{randomx}.
 RandomX runs random programs in a virtual machine and needs about 2~GiB
 of memory for fast mining. Its design narrows the advantage of
 specialized hardware, so an ordinary desktop CPU stays an efficient
-miner. That keeps mining open to anyone from the first block.
+miner.
 
 A block's identifier is the BLAKE3 hash of its header. The proof-of-work
 is a second hash, RandomX over the same header bytes, keyed by the chain
@@ -542,10 +498,6 @@ caps each solve time at six targets and forces timestamps to rise
 block stamped early and the honest block after it cancel exactly. A clamp
 would cut one side of that pair. A miner stamping at the lowest allowed
 time could then slow the chain further.
-
-Difficulty is linear in expected hashes, with no rounding to powers of
-two. The average therefore tracks a 10\% change in hashrate as well as a
-doubling.
 
 \subsection{Block Time}
 
@@ -757,7 +709,7 @@ An ML-DSA-87 public key is 2,592 bytes, more than half the size of a
 signature. A sender's first transaction carries its key, and every node
 then records the key in the state tree. Later transactions from that
 address leave the key out. A carried key is stored for good, so the sender
-pays for its bytes. Only an address's first transaction pays for its key.
+pays for its bytes.
 
 \subsection{Batches}
 
@@ -1256,10 +1208,9 @@ address range can supply.
 \subsection{Tor}
 
 % tor: abstract and Sec. 5 (location-hidden services).
-The desktop application can run a Tor onion service \cite{tor}. Inbound
-onion streams reach the node's own peer port through the loopback
-interface, so the peer layer itself needs no change. The onion address
-stays stable across restarts, and mainnet and testnet never share one.
+The desktop application can run a Tor onion service \cite{tor}. Its onion
+address stays stable across restarts, and mainnet and testnet never share
+one.
 
 % Sources: Bitcoin [bip340 Motivation; nakamoto2008 Sec. 4]; Monero
 % [zerotomonero Sec. 1.3, 2.4; randomx README; moneroringct;
@@ -1289,11 +1240,7 @@ Trusted setup & none & none & Sprout and Sapling; none for Orchard & none \\
 \subsection{State}
 
 Account state lives in a sparse Merkle tree, and every block header
-commits to its root. The tree stores only branch nodes with two non-empty
-children. So $N$ accounts take $N$ rows on disk, and the root stays the
-same as for the full tree. Registered public keys are leaves of the same
-tree. A node checks every record it reads from disk against its parent's
-hash, so damaged storage causes an error, never a wrong root.
+commits to its root. Registered public keys are leaves of the same tree.
 
 \subsection{Pruning and Shared History}
 
@@ -1422,22 +1369,18 @@ owner may rekey it to a Falcon-1024 key instead \cite{algoaccounts,algopq}.
 % BIP-86 Taproot keys); node/txscript/opcode.go:264 and 2021-2033
 % (OP_CHECKXMSSSIG 0xde, tapscript only); xmss/src/xmss.cpp:12-29
 % (XMSS-SHAKE256_5_256, height 5, 32 signatures); node/txscript/engine.go:
-% 494-498 and 519-521 (key-path spend), 49-52 and 448-456 (P2MR, no
-% activation height); release notes, PR 463 (wallet "pq" option removed).
+% 494-498 and 519-521 (key-path spend); release notes, PR 463 (wallet "pq"
+% option removed).
 % rfc8391: Sec. 4.1 (a tree of height h signs 2^h messages).
-Pearl, a chain mined by proof of useful work, defaults to Taproot
-addresses with Schnorr keys \cite{pearl}. Its only post-quantum signature
-is XMSS, through an optional tapscript opcode. Its parameter set uses a
-tree of height 5, so one key signs 32 messages \cite{pearl,rfc8391}. The
-Schnorr key path can still spend an address with an XMSS leaf.
-Pearl also accepts the Pay-to-Merkle-Root outputs of BIP~360, a
-script-only form of Taproot, with no activation height. Its release 1.5.5 removed the wallet option that
-created XMSS addresses.
+Pearl, a chain mined by proof of useful work, signs with Schnorr keys by
+default \cite{pearl}. Its only post-quantum signature is XMSS, through an
+optional script opcode, with a tree of height 5, so one key signs 32
+messages \cite{pearl,rfc8391}. The Schnorr key can still spend an address
+that has an XMSS script. Its wallet no longer creates XMSS addresses.
 
-CypherCoin differs from these chains. Its only signature scheme is
-ML-DSA-87, required on every signed transaction from the first block.
-That scheme is stateless, so a wallet never tracks which keys it has
-used.
+CypherCoin's only signature scheme is ML-DSA-87, required on every signed
+transaction from the first block. That scheme is stateless, so a wallet
+never tracks which keys it has used.
 
 \subsection{Migration Plans for Existing Chains}
 
@@ -1518,23 +1461,18 @@ cheap rules before signatures and nullifiers before proofs.
 \textbf{Limits of privacy.} Fees, batch sizes and timing are public. A
 node serving a wallet's scans learns which notes it spends, so a wallet
 should use its own node. Transport encryption does not stop an active
-attacker on the path. The STARK construction still needs an independent
-external audit.
+attacker on the path.
 
 \section{Conclusion}
 
 CypherCoin keeps Bitcoin's proof-of-work model and fixed supply and
-replaces the parts a quantum computer would break. ML-DSA-87 signs
-transparent transactions, and ML-KEM-1024 seals notes and secures peer connections.
-Every shielded transaction carries a STARK that needs no trusted setup.
-Two fixed lanes keep shielded and transparent fees apart, and miners
-receive every fee from a supply issued only by mining. The result is
-private money whose security does not rest on problems that quantum
-computers are known to solve.
+replaces the parts a quantum computer would break. Its signatures, note
+encryption, peer encryption and proofs all target 128-bit security
+against a quantum attacker. A shielded transaction is billed the same
+size as a transparent one. Two items remain open. The STARK construction
+needs an independent external audit, and a live network must measure its
+stale rate before the block time can be shortened.
 
-% Start a new column at this reference, so the two columns of the last
-% page come out even.
-\IEEEtriggeratref{52}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
