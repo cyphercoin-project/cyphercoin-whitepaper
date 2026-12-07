@@ -24,6 +24,10 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
+% Set the references close together, so the list stays short.
+\let\oldthebibliography\thebibliography
+\renewcommand\thebibliography[1]{\oldthebibliography{#1}%
+  \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
 % Let long URLs in the references break at hyphens too, so their lines do
 % not stretch.
 \makeatletter\g@addto@macro\UrlBreaks{\do\-}\makeatother
@@ -339,9 +343,9 @@ CypherCoin keeps account balances, not unspent outputs. A transparent
 transaction names a sender, a receiver, an amount and its fee limits, and
 the sender signs it with ML-DSA-87. The signature also covers the chain
 id, so it is useless on another network. A node refuses any transaction
-id it has already seen in a block. Every transaction also signs an expiry
-height at most 240 blocks ahead, so a stuck transaction leaves the
-network within two hours.
+id already seen in a block. Every transaction also signs an expiry
+height, at most 240 blocks past the block that takes it. Wallets set it to the next block plus
+120, so a stuck transaction leaves the network within about an hour.
 
 A public key is 2,592 bytes, so it travels only once. An address's first
 transaction carries its key, every node records the key in the state, and
@@ -531,7 +535,8 @@ New state per block & At most 350,000 bytes \\
 % greatest proof-of-work).
 Every network uses RandomX proof-of-work \cite{randomx}. RandomX runs
 random programs in a virtual machine and needs about 2~GiB of memory for
-fast mining. An ordinary desktop CPU therefore stays an efficient miner.
+fast mining. An ordinary desktop CPU therefore stays an efficient miner,
+and the desktop wallet includes one.
 Difficulty $D$ is the expected number of hashes per block, and a block's
 RandomX hash, read as a 256-bit integer $H$, must satisfy
 $H \cdot D < 2^{256}$. Nodes follow the valid chain with the most work
@@ -570,6 +575,43 @@ activates 14 periods later, two weeks' notice for outdated nodes.
 Signalling can only delay or stop an upgrade, since each operator still
 chooses which release to run. Every transaction signs a branch id for the
 rules it targets, so it is valid only under those rules.
+
+\subsection{Confirmations}
+
+% nakamoto2008: Sec. 11 (attacker catch-up probability; table "P < 0.001":
+% q=0.10 z=5, 0.20 z=11, 0.30 z=24, 0.40 z=89, 0.45 z=340). The 102 is
+% MAX_REORG_DEPTH + 2 (FINAL_CONFIRMATIONS in the node).
+A payee waits for confirmations, the blocks built on top of the block
+that holds the payment. Nakamoto computed how many confirmations keep an
+attacker's chance of replacing that block below 0.1\%
+\cite{nakamoto2008}. The count depends on the attacker's share $q$ of
+the hashrate (Table~\ref{tab:confirm}). It is a number of blocks, so
+30-second blocks reach it 20 times sooner than 10-minute blocks. The
+model ignores stale blocks, which a live network must measure. After 102
+confirmations, about 51 minutes, no reorganization a node accepts can
+remove the block, and the node reports the payment as final.
+
+\begin{table}[htbp]
+\caption{Confirmations for a Double-Spend Chance Below 0.1\%}
+\label{tab:confirm}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Attacker share $q$ & Confirmations & Time at 30~s \\
+\midrule
+10\% & 5 & 2.5~min \\
+20\% & 11 & 5.5~min \\
+30\% & 24 & 12~min \\
+40\% & 89 & 44.5~min \\
+45\% & 102 & 51~min \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{0.6\textwidth}{\footnotesize At 45\% Nakamoto's count is 340.
+The 100-block reorganization limit makes a payment final after 102
+confirmations.}
+\end{table}
 
 \section{Monetary Policy}
 \label{sec:tokenomics}
@@ -670,8 +712,10 @@ field.}
 Each lane has its own base fee \cite{eip1559}. A
 full lane raises the fee by 12.5\%, and an empty lane lowers it by
 12.5\%. The fee holds while a lane stays 90\% full (Fig.~\ref{fig:basefee}).
-It never falls below 208 base units per billed byte, so a transparent
-transaction costs at least 0.001~CYPH. Fullness counts bytes, so a lane
+It starts at 6,659 base units per billed byte, so a typical transaction
+first costs about 0.032~CYPH, 1\% of the full subsidy. It never falls
+below 208 base units per billed byte, so a transparent transaction costs
+at least 0.001~CYPH. Fullness counts bytes, so a lane
 of large shielded transactions is full even when it holds few of them.
 
 \begin{figure}[htbp]
@@ -761,7 +805,8 @@ Blocks travel as compact blocks \cite{bip152}, so a peer rebuilds each
 block from transactions it already holds. Transactions travel by
 Dandelion++ \cite{dandelionpp}. A node first passes its own transaction to
 one stem peer and broadcasts it after 20 to 40~seconds only if it has not
-appeared. Against eclipse attacks, a node uses anchor and feeler
+appeared. An observer of the network then finds it harder to tell which
+node sent the transaction first. Against eclipse attacks, a node uses anchor and feeler
 connections \cite{heilman} and two extra block-relay-only peers
 \cite{blockrelayonly}. The desktop application can also run a Tor onion
 service \cite{tor}.
