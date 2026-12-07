@@ -17,3 +17,6 @@
 # The AI assistant's instruction files are kept locally, never committed
 # (as in the core repository).
 .claude/
+
+# Private launch plan, kept locally (as in the core repository).
+todo.md
