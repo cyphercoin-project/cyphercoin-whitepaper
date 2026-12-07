@@ -245,25 +245,9 @@
 
 % Motivation (not valid in a block above nExpiryHeight); Specification
 % (nExpiryHeight; 0 sets no limit).
-@misc{zip203,
-  author       = {Jay Graber and Daira-Emma Hopwood},
-  title        = {{ZIP} 203: Transaction Expiry},
-  year         = {2018},
-  url          = {https://zips.z.cash/zip-0203},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Abstract (coinbase funds mined to Sapling, later Orchard, addresses);
 % Deployment (Heartwood); Security and Privacy Considerations (coinbase
 % outputs are publicly viewable by design).
-@misc{zip213,
-  author       = {Jack Grigg},
-  title        = {{ZIP} 213: Shielded Coinbase},
-  year         = {2019},
-  url          = {https://zips.z.cash/zip-0213},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Sapling and Orchard internal key derivation (addresses "for internal
 % operations such as change", apart from external addresses given to senders).
 @misc{zip32,
@@ -529,19 +513,6 @@
 
 % Sec. 4.2 (gamma); Sec. 4.4, Observation 1, Eq. (9) (threshold
 % (1 - gamma)/(3 - 2 gamma): 1/3 at gamma = 0, 0 at gamma = 1).
-@inproceedings{eyal,
-  author       = {Ittay Eyal and Emin G{\"u}n Sirer},
-  title        = {Majority Is Not Enough: {Bitcoin} Mining Is Vulnerable},
-  booktitle    = {Financial Cryptography and Data Security (FC 2014)},
-  editor       = {Nicolas Christin and Reihaneh Safavi-Naini},
-  series       = {Lecture Notes in Computer Science},
-  volume       = {8437},
-  pages        = {436--454},
-  publisher    = {Springer},
-  year         = {2014},
-  doi          = {10.1007/978-3-662-45472-5_28}
-}
-
 % Sec. 1 ("it is certain that they will get better"; "Algorithm agility is
 % achieved when a protocol can easily migrate from one algorithm suite to
 % another"); Sec. 2.1 (MUST identify the algorithm); Sec. 2.4 (downgrade).
@@ -611,14 +582,6 @@
 }
 
 % "QRL uses a Proof Of Work consensus algorithm called RandomX".
-@misc{qrlmining,
-  author       = {{The QRL Contributors}},
-  title        = {Mining Overview},
-  howpublished = {QRL documentation},
-  url          = {https://docs.theqrl.org/use/mining/overview},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Key Features (Zond is proof-of-stake); Testnet V2, current release (ML-DSA-87
 % "across cryptography, execution, consensus and deposit contracts").
 @misc{qrlroadmap,
@@ -649,14 +612,6 @@
 
 % Post-quantum signatures arrive with the v42 consensus upgrade (algod v5.0.0);
 % rekeying moves an account to a Falcon key.
-@misc{algopq,
-  author       = {{Algorand Foundation}},
-  title        = {Post-Quantum Accounts},
-  howpublished = {Algorand developer documentation},
-  url          = {https://dev.algorand.co/concepts/accounts/post-quantum/},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
 % Tag v1.5.5 (commit d7c517d, Oct. 28, 2026): README.md:12; node/LICENSE:3;
 % wallet/waddrmgr/scoped_manager.go:157-183; node/txscript/opcode.go:264;
 % node/txscript/engine.go:49-52, 448-456, 494-498, 519-521;
