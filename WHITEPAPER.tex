@@ -41,27 +41,22 @@
 \maketitle
 
 \begin{abstract}
-CypherCoin is a proof-of-work blockchain for private payments that stay
-secure after large quantum computers exist. Every signature uses
-ML-DSA-87, the lattice signature standard of NIST at its highest security
-category, and no classical signature remains as a fallback. Every address
-commits to the full 256-bit BLAKE3 hash of its key.
-Each signed object names its scheme, so an upgrade can swap a broken
-primitive. Privacy is optional, and it covers payments between shielded addresses.
-Such a payment hides its sender, receiver and amount behind one
-STARK proof built with Plonky3. The proof is zero-knowledge, needs no
-trusted setup and targets 128-bit security even against an attacker with
-a quantum computer. A shielded transaction that spends two notes measures about
-167~KB and takes about 3~seconds to prove. ML-KEM-1024 seals each new note to its receiver. The
-same key encapsulation secures every peer connection, so recorded traffic
-stays unreadable to a later quantum computer. Blocks follow every
-30 seconds under RandomX, a proof-of-work designed for general-purpose
-CPUs. Each block has a 2~MB transparent lane and a 6~MB shielded lane,
-each with its own base fee. A shielded
-transaction is billed the same 4,827 bytes as a transparent one, so
-privacy costs about the same. Mining issues the whole supply of at most
-27 million CYPH after a 30-day slow start, with no premine, and miners
-receive every fee.
+A large quantum computer would forge the elliptic-curve signatures that
+protect today's blockchains, and most ledgers show every payment to
+anyone. CypherCoin is a proof-of-work blockchain built against both
+threats. Every signature uses ML-DSA-87, the lattice signature standard
+of NIST at its highest security category, with no classical fallback.
+Each signed object names its scheme, so an upgrade can replace a broken
+primitive. Privacy is optional. A payment between shielded addresses
+hides its sender, receiver and amount behind one STARK proof built with
+Plonky3. The proof needs no trusted setup and targets 128-bit security
+against a quantum attacker. ML-KEM-1024 seals each new note to its
+receiver and secures every peer connection. Blocks follow every
+30 seconds under RandomX proof-of-work. Each block has a 2~MB transparent
+lane and a 6~MB shielded lane, each with its own base fee. A shielded
+transaction is billed the same 4,827 bytes as a transparent one.
+Privacy therefore costs about the same. Mining issues the whole supply of at most
+27 million CYPH, with no premine, and miners receive every fee.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -109,7 +104,8 @@ so a quantum computer could forge them too.
 CypherCoin solves both problems in one chain. It signs with a lattice
 scheme and hides payments with a scalable transparent argument of
 knowledge (STARK), a hash-based proof. The user chooses privacy for each
-payment. Figure~\ref{fig:overview} shows each layer and
+payment. A new chain needs no migration, because no coin on it has ever
+sat under a classical key. Figure~\ref{fig:overview} shows each layer and
 the primitive it rests on.
 
 \begin{figure*}[!t]
@@ -155,7 +151,7 @@ encapsulation and a hash-based STARK.}
 \section{Design Principles}
 \label{sec:goals}
 
-Seven principles shaped the design.
+Five principles shaped the design.
 
 \begin{enumerate}
 \item \textbf{Quantum resistance at every layer.} Signatures, note
@@ -167,18 +163,14 @@ cryptography. Only the optional Tor link of the desktop app does.
 that needs a setup ceremony, because a leaked ceremony secret would let
 its holder forge proofs.
 \item \textbf{A fixed supply, issued only by mining.} There is no premine,
-no developer reward and no token sale.
-\item \textbf{Privacy at the price of a normal payment.} A shielded
-transaction is billed the same size as a transparent one.
-\item \textbf{Bounded resources.} Each block caps its size, its shielded
-outputs and the permanent state it adds. No decoder allocates more memory
-than its input.
+no developer reward and no token sale, so every coin comes from work.
+\item \textbf{Bounded resources.} Every peer and client may be hostile.
+Each block therefore caps its size, its shielded outputs and the
+permanent state it adds, and no decoder allocates more memory than its
+input.
 \item \textbf{Change only in the open.} Consensus rules change only
 through upgrades that miners signal for. No developer key can halt the
 chain or change the supply.
-\item \textbf{Replaceable cryptography.} Every signed object names its
-scheme, so an upgrade can replace a broken primitive without a new
-transaction format.
 \end{enumerate}
 
 \section{Cryptographic Foundation}
@@ -219,8 +211,7 @@ set for security category~5. ML-DSA derives from
 CRYSTALS-Dilithium \cite{dilithium}. Its security rests on the Module
 Learning With Errors problem and a variant of the Module Short Integer
 Solution problem \cite{fips204}. A public key is 2,592 bytes and a
-signature is 4,627 bytes. The protocol has no classical signature
-fallback, so no old key type remains for a quantum attacker to target.
+signature is 4,627 bytes.
 
 % bip39: Sec. "Generating the mnemonic" table (256 bits, 24 words).
 A wallet derives every key from a 24-word mnemonic of Bitcoin Improvement
@@ -237,13 +228,11 @@ memory-hard Argon2id \cite{rfc9106} derives from the user's password.
 % blake3: Sec. 1 (256-bit default output), Sec. 4.1 (128-bit security against
 % preimage and collision attacks). grover: abstract (O(sqrt(N)) steps).
 BLAKE3 \cite{blake3} computes the block hash, transaction ids, Merkle
-roots and address hashes. It also expands a wallet's seed into keys.
-BLAKE3 has a 256-bit default output and targets
+roots and address hashes. It has a 256-bit default output and targets
 128-bit security against collision and preimage attacks \cite{blake3}.
 Grover's search lowers a 256-bit preimage search to about $2^{128}$
 steps \cite{grover}, so the preimage target holds against a quantum
-attacker. A quantum collision search costs about $2^{85}$ steps
-(Table~\ref{tab:addr}).
+attacker.
 
 % rescueprime: abstract ("arithmetization-oriented hash functions").
 % winterfell: docs for Rp64_256 (field, width 12, 256-bit digest, "target
@@ -338,9 +327,8 @@ next algorithm before launch, in three parts.
 
 CypherCoin keeps a registry for three kinds of scheme, each with a
 one-byte identifier (Table~\ref{tab:registry}). The registry
-gives each scheme's sizes and its verifier. Transaction code reads them
-from there and never from constants, so a new scheme needs no change to
-the transaction format.
+gives each scheme's sizes and its verifier. Nodes read both from the
+registry, so a new scheme needs no change to the transaction format.
 
 \begin{table}[!t]
 \caption{The Scheme Registry}
@@ -408,6 +396,248 @@ category~5 parameter set, from ML-KEM-768 to ML-KEM-1024. The proof system moved
 an earlier STARK prover, which did not hide its witness, to the composed
 Plonky3 STARK. Both changes took new identifiers, and the old ones stay
 retired.
+
+\section{Transparent Transactions}
+\label{sec:tx}
+
+\subsection{Accounts and Signing}
+
+CypherCoin keeps account balances, not unspent outputs. A transparent
+transaction signs these fields together with ML-DSA-87.
+\begin{multline*}
+(\mathsf{chain\_id}, \mathsf{branch\_id}, \mathsf{expiry\_height},
+\mathsf{sender}, \mathsf{receiver}, \\
+\mathsf{amount}, \mathsf{max\_fee}, \mathsf{max\_tip},
+\mathsf{timestamp})
+\end{multline*}
+The transaction id is the BLAKE3 hash of the encoded payload. The chain
+id makes a signature useless on another network. A node also refuses any
+id it has already seen in a block, so nobody can replay a payment on the
+same chain. Fee fields are rates per billed byte, explained with the fee
+market.
+
+\subsection{Registered Public Keys}
+
+An ML-DSA-87 public key is 2,592 bytes, more than half the size of a
+signature. A sender's first transaction carries its key, and every node
+then records the key in the state tree. Later transactions from that
+address leave the key out. A carried key is stored for good, so the sender
+pays for its bytes.
+
+\subsection{Batches}
+
+A batch pays 2 to 100 recipients under one signature. Its amount is the
+total, and each recipient must be a distinct address on the same network,
+other than the sender.
+A batch is billed as one transparent transaction plus 256 bytes per
+recipient. A payment to a fresh address creates an account in the state
+tree, and the 256 bytes cover that leaf.
+
+\subsection{Expiry}
+
+% zip203: Motivation (not valid in a block above nExpiryHeight).
+Every transaction signs an expiry height \cite{zip203}. A block at height
+$h$ accepts it only if
+$h \le \mathsf{expiry\_height} \le h + 240$, and wallets set it to the next
+block plus 120. A stuck transaction therefore leaves the network within
+about an hour and can be built again safely. Expiry also keeps the replay
+index small, since a node can forget an id once its expiry lies 100 blocks
+below the tip.
+
+\section{Shielded Transactions}
+\label{sec:privacy}
+
+\subsection{Notes, Commitments and Nullifiers}
+
+% zcashspec: Sec. 3.2 (notes), 3.2.2 (note commitments), 3.2.3 (nullifiers).
+Shielded value lives in notes \cite{zcashspec}. A note holds a value $v$, a spend address $a$ and a
+random trapdoor $r$. The address and the trapdoor are four field
+elements each, or 256 bits. The note commitment is a Rescue-Prime hash
+of the nine elements. Each block appends its new commitments to a Merkle
+tree, so the tree's root moves with each block.
+
+Spending a note reveals its nullifier
+$\mathsf{nf} = \mathrm{Rescue}(\mathsf{nk} \,\|\, \mathsf{cm})$, where
+$\mathsf{nk}$ is the spender's key and $\mathsf{cm}$ the commitment. Each
+node keeps the set of revealed nullifiers. A second spend of a note
+reveals the same nullifier, and nodes refuse it. Nobody can link a nullifier to
+its commitment without $\mathsf{nk}$.
+
+The trapdoor is what hides a note, because its address is public and its
+value can often be guessed. At 256 bits it resists a
+Grover search at the 128-bit level. The spend address is a full 256-bit
+digest too. Two keys sharing one address could spend the same note under
+two unlinked nullifiers. A classical search for such a pair now takes
+about $2^{128}$ steps.
+
+\subsection{Sealed Notes}
+
+% fips203: Table 3 (ML-KEM-1024 sizes), Sec. 8 (category 5).
+% rfc8439: Sec. 2.8 (AEAD, 256-bit key, 96-bit nonce).
+The sender seals each new note to its receiver. It encapsulates a shared
+secret under the receiver's ML-KEM-1024 key, the category~5 parameter set
+of FIPS~203 \cite{fips203}. It then encrypts the note with
+ChaCha20-Poly1305 \cite{rfc8439} under a key that BLAKE3 derives from
+that secret. The plaintext always carries a full 512-byte memo. Every
+sealed note is therefore 2,185 bytes long, and its length reveals nothing.
+Wallets find their notes by trying to open every sealed note in each
+block.
+
+\subsection{The Proof}
+
+% starks: Sec. 1, p. 5 and Sec. 3.3 (transparent, no trusted setup).
+% fri: abstract ("we call it the Fast RS IOPP (FRI)"). plonky3: p3-fri 0.8.0
+% README (FRI-based polynomial commitment scheme), HidingFriPcs ("masks each
+% committed column with N uniform base-field values", random codewords),
+% MerkleTreeHidingMmcs (salted leaves).
+A shielded transaction carries one STARK, a proof that needs no trusted
+setup \cite{starks}. CypherCoin builds it with Plonky3 \cite{plonky3},
+which commits to polynomials with the Fast Reed-Solomon Interactive Oracle
+Proof of Proximity (FRI) \cite{fri}. Plonky3's hiding mode salts every
+Merkle leaf, masks every committed column with random values and adds
+random codewords.
+Seeded from the operating system's randomness, it makes the proof
+zero-knowledge.
+Figure~\ref{fig:shielded} shows what the proof keeps private and what it
+makes public. One composed proof covers five statements.
+\begin{enumerate}
+\item The spent note's commitment is in the tree under a recent root.
+\item The revealed nullifier belongs to that note and the spender's key.
+\item The spender knows the note's opening.
+\item Each new commitment holds the claimed value, address and trapdoor.
+\item Values in equal values out, plus the public fee and the public
+transparent amount.
+\end{enumerate}
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  priv/.style={box, text width=3.3cm, minimum height=0.55cm},
+  pub/.style={box, fill=blue!7, text width=3.5cm, minimum height=0.55cm},
+  sub/.style={box, fill=white, text width=2.5cm, minimum height=0.42cm}]
+\node[font=\scriptsize\bfseries] at (0,1.85) {Private to the prover};
+\node[priv] (n1) at (0,1.2) {Spent notes $(v, a, r)$, up to two};
+\node[priv] (n2) at (0,0.4) {Spend key $\mathsf{nk}$};
+\node[priv] (n3) at (0,-0.4) {Merkle paths to the anchor};
+\node[priv] (n4) at (0,-1.2) {New notes $(v', a', r')$};
+\node[sub] (s1) at (5.4,1.2) {Membership};
+\node[sub] (s2) at (5.4,0.6) {Nullifier};
+\node[sub] (s3) at (5.4,0) {Opening};
+\node[sub] (s4) at (5.4,-0.6) {Commitment};
+\node[sub] (s5) at (5.4,-1.2) {Value balance};
+\node[draw, rounded corners=3pt, fit=(s1)(s5), inner sep=5pt] (stark) {};
+\node[font=\scriptsize\bfseries, above=1pt of stark] {Composed STARK, hiding mode};
+\node[font=\scriptsize\bfseries] at (10.8,1.85) {Public statement};
+\node[pub] (p1) at (10.8,1.2) {Anchor, a recent tree root};
+\node[pub] (p2) at (10.8,0.4) {Nullifiers $\mathsf{nf}$};
+\node[pub] (p3) at (10.8,-0.4) {New commitments $\mathsf{cm}$};
+\node[pub] (p4) at (10.8,-1.2) {Fee and transparent amount};
+\node[pub] (p5) at (10.8,-2.25) {Domain tag, chain id, binding};
+\node[box, text width=3.9cm] (sealed) at (5.4,-2.25)
+  {Sealed notes, ML-KEM-1024 with ChaCha20-Poly1305, 2,185~B each};
+\foreach \n in {n1,n2,n3,n4}
+  \draw[arr] (\n.east) -- (\n.east -| stark.west);
+\foreach \n in {p1,p2,p3,p4}
+  \draw[arr] (\n.west -| stark.east) -- (\n.west);
+\draw[arr] (n4.south) |- (sealed.west);
+\draw[arr] (sealed.east) -- node[above, font=\tiny] {hashed into} (p5.west);
+\end{tikzpicture}
+\caption{A shielded transaction. The prover's inputs on the left stay
+private. The composed STARK proves the five statements and exposes only
+the public statement on the right. The binding covers the sealed notes, so
+nobody can attach the proof to other notes.}
+\label{fig:shielded}
+\end{figure*}
+
+The statement also carries a domain tag, the chain id and a binding to the
+rest of the transaction. Nobody can therefore lift a proof into a
+different transaction or network. The five parts share one trace of
+134 columns by 256 rows, and every constraint has degree~8.
+
+The parameters target 128-bit security against a quantum attacker
+(Table~\ref{tab:stark}). Grover's search roughly halves the number of
+query and grinding bits, so the parameters carry about 256 classical bits.
+Plonky3's own soundness estimate gives that figure at the zero-knowledge
+degree. A shielded transaction that spends two notes measures about
+167~KB, most of it proof. It took about 3~seconds to prove in our
+measurements. The verifier caps proofs at 1~MiB, decodes
+them strictly and requires the bytes to re-encode identically, so no proof
+has two encodings.
+
+\begin{table}[!t]
+\caption{STARK Parameters}
+\label{tab:stark}
+\centering
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Field & $p = 2^{64}-2^{32}+1$ \\
+Extension degree & 5 \\
+Blowup factor & 512 \\
+FRI queries & 27 \\
+Query grinding & 16 bits \\
+FRI folding arity & 8 \\
+Final polynomial size & 128 \\
+Spend trace & $134 \times 256$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Authorization}
+
+A shield moves transparent value into notes, and the sender signs it with
+ML-DSA-87. A shielded transaction that takes no transparent value has no
+sender, public key or signature. Its proof is its only authorization. The
+proof binds the receiver, the sealed notes, the branch, the
+fee rates and the timestamp. Nobody can re-wrap a pending withdrawal to a
+different receiver. Wallets seal the notes before proving, and nodes check
+the nullifiers before the costly proof.
+
+\subsection{Shielded Batches}
+
+A shielded transaction spends at most two notes. It creates two new
+notes, or 16 or 64 in a shielded batch. The wallet pads a batch with
+zero-value notes sealed to throwaway keys and shuffles them. Only the
+batch size is public. A 64-note batch carries a proof of about 191~KB and
+64 sealed notes, about 334~KB in all or 5.2~KB per payment. It takes
+about 3.5~seconds to prove.
+
+A wallet whose balance is spread over many notes merges them first. A
+merge is an ordinary shielded transaction. It spends two notes into one
+note at the wallet's change address. Before submitting a shielded transaction, the
+wallet records the notes it spends and holds them until the transaction
+expires. A failed or repeated submission cannot spend them a second time
+while the first may still be mined.
+
+\subsection{Anchors}
+
+A spend proves membership under an anchor, a past root of the tree. The
+anchor must be the root after the tip or one of the 240 blocks below it.
+The window counts blocks, not commitments, so a flood of new notes
+cannot age a pending spend out. A spend built at the tip stays valid for
+its whole life, since its expiry lies at most 240 blocks ahead. Every
+node holds the same window. A node that synced from a snapshot receives
+the window's tree sizes as a proven state entry.
+
+\subsection{Viewing Keys and Payment Proofs}
+
+% zip32: Sapling and Orchard internal key derivation (internal addresses for
+% change, apart from the external ones given to senders). zip316: Deriving
+% Internal Keys ("A holder of the external IVK cannot derive the internal IVK").
+A wallet derives many shielded addresses from one seed, each with its own
+spend key. Change goes to an internal address that is never handed out
+\cite{zip32,zip316}. An incoming viewing key opens the
+notes paid to a wallet but cannot spend them, and it cannot open the
+internal address. It therefore shows payments received, not the timing and
+leftover of every spend.
+
+A payment proof reveals the opening of one note that a transaction
+created. The verifier
+recomputes the commitment from the canonical transaction and checks that
+the value lies below $2^{60}$. A payee can thus show an auditor one
+payment without revealing anything else. The check also reports the
+payment's block height and confirmations.
 
 \section{Consensus}
 \label{sec:consensus}
@@ -736,249 +966,6 @@ Once the subsidy ends, miners earn fees alone \cite{nakamoto2008}. The subsidy i
 16 years, so fees have decades to grow. A miner may fill its own blocks to
 raise the base fee and keep what it pays. The design accepts that risk,
 and the fixed lanes bound it.
-
-\section{Transparent Transactions}
-\label{sec:tx}
-
-\subsection{Accounts and Signing}
-
-CypherCoin keeps account balances, not unspent outputs. A transparent
-transaction signs these fields together with ML-DSA-87.
-\begin{multline*}
-(\mathsf{chain\_id}, \mathsf{branch\_id}, \mathsf{expiry\_height},
-\mathsf{sender}, \mathsf{receiver}, \\
-\mathsf{amount}, \mathsf{max\_fee}, \mathsf{max\_tip},
-\mathsf{timestamp})
-\end{multline*}
-The transaction id is the BLAKE3 hash of the encoded payload. The chain
-id makes a signature useless on another network. A node also refuses any
-id it has already seen in a block, so nobody can replay a payment on the
-same chain. Fee fields are rates per billed byte, explained with the fee
-market.
-
-\subsection{Registered Public Keys}
-
-An ML-DSA-87 public key is 2,592 bytes, more than half the size of a
-signature. A sender's first transaction carries its key, and every node
-then records the key in the state tree. Later transactions from that
-address leave the key out. A carried key is stored for good, so the sender
-pays for its bytes.
-
-\subsection{Batches}
-
-A batch pays 2 to 100 recipients under one signature. Its amount is the
-total, and each recipient must be a distinct address on the same network,
-other than the sender.
-A batch is billed as one transparent transaction plus 256 bytes per
-recipient. A payment to a fresh address creates an account in the state
-tree, and the 256 bytes cover that leaf.
-
-\subsection{Expiry}
-
-% zip203: Motivation (not valid in a block above nExpiryHeight).
-Every transaction signs an expiry height \cite{zip203}. A block at height
-$h$ accepts it only if
-$h \le \mathsf{expiry\_height} \le h + 240$, and wallets set it to the next
-block plus 120. A stuck transaction therefore leaves the network within
-two hours and can be built again safely. Expiry also keeps the replay
-index small, since a node can forget an id once its expiry lies 100 blocks
-below the tip.
-
-\section{Shielded Transactions}
-\label{sec:privacy}
-
-\subsection{Notes, Commitments and Nullifiers}
-
-% zcashspec: Sec. 3.2 (notes), 3.2.2 (note commitments), 3.2.3 (nullifiers).
-Shielded value lives in notes \cite{zcashspec}. A note holds a value $v$, a spend address $a$ and a
-random trapdoor $r$. The address and the trapdoor are four field
-elements each, or 256 bits. The note commitment is a Rescue-Prime hash
-of the nine elements. Each block appends its new commitments to a Merkle
-tree, so the tree's root moves with each block.
-
-Spending a note reveals its nullifier
-$\mathsf{nf} = \mathrm{Rescue}(\mathsf{nk} \,\|\, \mathsf{cm})$, where
-$\mathsf{nk}$ is the spender's key and $\mathsf{cm}$ the commitment. Each
-node keeps the set of revealed nullifiers. A second spend of a note
-reveals the same nullifier, and nodes refuse it. Nobody can link a nullifier to
-its commitment without $\mathsf{nk}$.
-
-The trapdoor is what hides a note, because its address is public and its
-value can often be guessed. At 256 bits it resists a
-Grover search at the 128-bit level. The spend address is a full 256-bit
-digest too. Two keys sharing one address could spend the same note under
-two unlinked nullifiers. A classical search for such a pair now takes
-about $2^{128}$ steps.
-
-\subsection{Sealed Notes}
-
-% fips203: Table 3 (ML-KEM-1024 sizes), Sec. 8 (category 5).
-% rfc8439: Sec. 2.8 (AEAD, 256-bit key, 96-bit nonce).
-The sender seals each new note to its receiver. It encapsulates a shared
-secret under the receiver's ML-KEM-1024 key, the category~5 parameter set
-of FIPS~203 \cite{fips203}. It then encrypts the note with
-ChaCha20-Poly1305 \cite{rfc8439} under a key that BLAKE3 derives from
-that secret. The plaintext always carries a full 512-byte memo. Every
-sealed note is therefore 2,185 bytes long, and its length reveals nothing.
-Wallets find their notes by trying to open every sealed note in each
-block.
-
-\subsection{The Proof}
-
-% starks: Sec. 1, p. 5 and Sec. 3.3 (transparent, no trusted setup).
-% fri: abstract ("we call it the Fast RS IOPP (FRI)"). plonky3: p3-fri 0.8.0
-% README (FRI-based polynomial commitment scheme), HidingFriPcs ("masks each
-% committed column with N uniform base-field values", random codewords),
-% MerkleTreeHidingMmcs (salted leaves).
-A shielded transaction carries one STARK, a proof that needs no trusted
-setup \cite{starks}. CypherCoin builds it with Plonky3 \cite{plonky3},
-which commits to polynomials with the Fast Reed-Solomon Interactive Oracle
-Proof of Proximity (FRI) \cite{fri}. Plonky3's hiding mode salts every
-Merkle leaf, masks every committed column with random values and adds
-random codewords.
-Seeded from the operating system's randomness, it makes the proof
-zero-knowledge.
-Figure~\ref{fig:shielded} shows what the proof keeps private and what it
-makes public. One composed proof covers five statements.
-\begin{enumerate}
-\item The spent note's commitment is in the tree under a recent root.
-\item The revealed nullifier belongs to that note and the spender's key.
-\item The spender knows the note's opening.
-\item Each new commitment holds the claimed value, address and trapdoor.
-\item Values in equal values out, plus the public fee and the public
-transparent amount.
-\end{enumerate}
-
-\begin{figure*}[!t]
-\centering
-\begin{tikzpicture}[
-  priv/.style={box, text width=3.3cm, minimum height=0.55cm},
-  pub/.style={box, fill=blue!7, text width=3.5cm, minimum height=0.55cm},
-  sub/.style={box, fill=white, text width=2.5cm, minimum height=0.42cm}]
-\node[font=\scriptsize\bfseries] at (0,1.85) {Private to the prover};
-\node[priv] (n1) at (0,1.2) {Spent notes $(v, a, r)$, up to two};
-\node[priv] (n2) at (0,0.4) {Spend key $\mathsf{nk}$};
-\node[priv] (n3) at (0,-0.4) {Merkle paths to the anchor};
-\node[priv] (n4) at (0,-1.2) {New notes $(v', a', r')$};
-\node[sub] (s1) at (5.4,1.2) {Membership};
-\node[sub] (s2) at (5.4,0.6) {Nullifier};
-\node[sub] (s3) at (5.4,0) {Opening};
-\node[sub] (s4) at (5.4,-0.6) {Commitment};
-\node[sub] (s5) at (5.4,-1.2) {Value balance};
-\node[draw, rounded corners=3pt, fit=(s1)(s5), inner sep=5pt] (stark) {};
-\node[font=\scriptsize\bfseries, above=1pt of stark] {Composed STARK, hiding mode};
-\node[font=\scriptsize\bfseries] at (10.8,1.85) {Public statement};
-\node[pub] (p1) at (10.8,1.2) {Anchor, a recent tree root};
-\node[pub] (p2) at (10.8,0.4) {Nullifiers $\mathsf{nf}$};
-\node[pub] (p3) at (10.8,-0.4) {New commitments $\mathsf{cm}$};
-\node[pub] (p4) at (10.8,-1.2) {Fee and transparent amount};
-\node[pub] (p5) at (10.8,-2.25) {Domain tag, chain id, binding};
-\node[box, text width=3.9cm] (sealed) at (5.4,-2.25)
-  {Sealed notes, ML-KEM-1024 with ChaCha20-Poly1305, 2,185~B each};
-\foreach \n in {n1,n2,n3,n4}
-  \draw[arr] (\n.east) -- (\n.east -| stark.west);
-\foreach \n in {p1,p2,p3,p4}
-  \draw[arr] (\n.west -| stark.east) -- (\n.west);
-\draw[arr] (n4.south) |- (sealed.west);
-\draw[arr] (sealed.east) -- node[above, font=\tiny] {hashed into} (p5.west);
-\end{tikzpicture}
-\caption{A shielded transaction. The prover's inputs on the left stay
-private. The composed STARK proves the five statements and exposes only
-the public statement on the right. The binding covers the sealed notes, so
-nobody can attach the proof to other notes.}
-\label{fig:shielded}
-\end{figure*}
-
-The statement also carries a domain tag, the chain id and a binding to the
-rest of the transaction. Nobody can therefore lift a proof into a
-different transaction or network. The five parts share one trace of
-134 columns by 256 rows, and every constraint has degree~8.
-
-The parameters target 128-bit security against a quantum attacker
-(Table~\ref{tab:stark}). Grover's search roughly halves the number of
-query and grinding bits, so the parameters carry about 256 classical bits.
-Plonky3's own soundness estimate gives that figure at the zero-knowledge
-degree. A shielded transaction that spends two notes measures about
-167~KB, most of it proof. It took about 3~seconds to prove in our
-measurements. The verifier caps proofs at 1~MiB, decodes
-them strictly and requires the bytes to re-encode identically, so no proof
-has two encodings.
-
-\begin{table}[!t]
-\caption{STARK Parameters}
-\label{tab:stark}
-\centering
-\begin{tabular}{ll}
-\toprule
-Parameter & Value \\
-\midrule
-Field & $p = 2^{64}-2^{32}+1$ \\
-Extension degree & 5 \\
-Blowup factor & 512 \\
-FRI queries & 27 \\
-Query grinding & 16 bits \\
-FRI folding arity & 8 \\
-Final polynomial size & 128 \\
-Spend trace & $134 \times 256$ \\
-Spend transaction size & about 167~KB \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Authorization}
-
-A shield moves transparent value into notes, and the sender signs it with
-ML-DSA-87. A shielded transaction that takes no transparent value has no
-sender, public key or signature. Its proof is its only authorization. The
-proof binds the receiver, the sealed notes, the branch, the
-fee rates and the timestamp. Nobody can re-wrap a pending withdrawal to a
-different receiver. Wallets seal the notes before proving, and nodes check
-the nullifiers before the costly proof.
-
-\subsection{Shielded Batches}
-
-A shielded transaction spends at most two notes. It creates two new
-notes, or 16 or 64 in a shielded batch. The wallet pads a batch with
-zero-value notes sealed to throwaway keys and shuffles them. Only the
-batch size is public. A 64-note batch carries a proof of about 191~KB and
-64 sealed notes, about 334~KB in all or 5.2~KB per payment. It takes
-about 3.5~seconds to prove.
-
-A wallet whose balance is spread over many notes merges them first. A
-merge is an ordinary shielded transaction. It spends two notes into one
-note at the wallet's change address. Before submitting a shielded transaction, the
-wallet records the notes it spends and holds them until the transaction
-expires. A failed or repeated submission cannot spend them a second time
-while the first may still be mined.
-
-\subsection{Anchors}
-
-A spend proves membership under an anchor, a past root of the tree. The
-anchor must be the root after the tip or one of the 240 blocks below it.
-The window counts blocks, not commitments, so a flood of new notes
-cannot age a pending spend out. A spend built at the tip stays valid for
-its whole life, since its expiry lies at most 240 blocks ahead. Every
-node holds the same window. A node that synced from a snapshot receives
-the window's tree sizes as a proven state entry.
-
-\subsection{Viewing Keys and Payment Proofs}
-
-% zip32: Sapling and Orchard internal key derivation (internal addresses for
-% change, apart from the external ones given to senders). zip316: Deriving
-% Internal Keys ("A holder of the external IVK cannot derive the internal IVK").
-A wallet derives many shielded addresses from one seed, each with its own
-spend key. Change goes to an internal address that is never handed out
-\cite{zip32,zip316}. An incoming viewing key opens the
-notes paid to a wallet but cannot spend them, and it cannot open the
-internal address. It therefore shows payments received, not the timing and
-leftover of every spend.
-
-A payment proof reveals the opening of one note that a transaction
-created. The verifier
-recomputes the commitment from the canonical transaction and checks that
-the value lies below $2^{60}$. A payee can thus show an auditor one
-payment without revealing anything else. The check also reports the
-payment's block height and confirmations.
 
 \section{Fee Market}
 \label{sec:fees}
@@ -1350,25 +1337,31 @@ signed it.
 \section{Security Model}
 \label{sec:security}
 
-\textbf{Quantum attacker.} Signatures rest on ML-DSA-87 and note
-encryption on ML-KEM-1024, both at NIST category~5. Hashes give at least
-128-bit preimage security under Grover's search and 85-bit collision
-security for addresses. The STARK parameters target 128-bit soundness
-against a quantum attacker.
+Table~\ref{tab:threats} lists each attack the design addresses and its
+defence. The design also has costs and known limits.
 
-\textbf{Double spends and reorganizations.} An attacker needs most of the
-hashrate. The 100-block reorganization limit bounds the damage, and
-rewards stay locked longer than that limit. A deeper fork with proven
-greater work halts the node, which then waits for its operator.
-
-\textbf{Inflation.} Every block must keep transparent balances plus the
-shielded pool equal to the minted supply. A forged proof would still have
-to pass that check.
-
-\textbf{Denial of service.} Lanes, the shielded-output cap and the state
-cap bound every block, and no decoder allocates more than its input or
-the 1~MiB frame limit. Nodes check
-cheap rules before signatures and nullifiers before proofs.
+\begin{table}[!t]
+\caption{Attacks and Defences}
+\label{tab:threats}
+\centering
+\footnotesize
+\begin{tabular}{@{}L{2.6cm}L{5.3cm}@{}}
+\toprule
+Attack & Defence \\
+\midrule
+Quantum forgery of a signature & ML-DSA-87 on every signed transaction, no classical fallback \\
+Later decryption of notes or traffic & ML-KEM-1024 for every sealed note and every connection \\
+Two keys behind one address & 256-bit address hash, about $2^{85}$ quantum steps \\
+Forged shielded proof & STARK at 128 bits against a quantum attacker; each block checks the supply \\
+Double spend & Proof-of-work; final after 102 confirmations \\
+Inflation & Transparent balances plus the shielded pool equal the counted subsidy \\
+Spam and state growth & Lane budgets; at most 384 outputs and 350,000 new-state bytes a block \\
+Denial of service & Bounded decoding; signatures and proofs checked after cheap rules \\
+Eclipse & Anchors, feelers, block-relay-only peers, caps per network group \\
+Halting nodes cheaply & A halt needs a branch with proven greater work \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{Costs.} CypherCoin pays for its quantum security in size. A
 transparent transaction is about 4.8~KB and a shielded one about 167~KB.
@@ -1378,8 +1371,7 @@ choice.
 
 \textbf{Limits of privacy.} Fees, batch sizes and timing are public. A
 node serving a wallet's scans learns which notes it spends, so a wallet
-should use its own node. Transport encryption does not stop an active
-attacker on the path.
+should use its own node.
 
 \section{Conclusion}
 
