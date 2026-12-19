@@ -489,8 +489,11 @@ of all nine elements, and each block appends its new commitments to a
 Merkle tree.
 
 Spending a note reveals its nullifier
-$\mathsf{nf} = \mathrm{Rescue}(\mathsf{nk} \,\|\, \mathsf{cm})$, where
-$\mathsf{nk}$ is the spender's key and $\mathsf{cm}$ the commitment. Each
+$\mathsf{nf} = \mathrm{Rescue}(\mathsf{dom} \,\|\, \mathsf{id} \,\|\, 0 \,\|\, 0 \,\|\, \mathsf{nk} \,\|\, \mathsf{cm})$, where
+$\mathsf{dom}$ is a fixed domain tag, $\mathsf{id}$ the chain id,
+$\mathsf{nk}$ the spender's key and $\mathsf{cm}$ the commitment. The tag
+keeps a nullifier from ever being a valid commitment. The chain id makes
+nullifiers differ on each network. Each
 node keeps the set of revealed nullifiers. A second spend of a note
 reveals the same nullifier, and nodes refuse it. Nobody can link a nullifier to
 its commitment without $\mathsf{nk}$.
