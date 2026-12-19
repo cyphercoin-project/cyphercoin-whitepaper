@@ -1,6 +1,6 @@
 % CypherCoin whitepaper bibliography.
 % Processed by BibTeX with IEEEtran.bst via latexmk.
-% Every entry was checked against its source on 2026-12-04; the comment above
+% Every entry was checked against its source on 2026-12-18; the comment above
 % each entry says where the cited claim is supported.
 
 % Sec. 4 ("the longest chain, which has the greatest proof-of-work effort
@@ -12,7 +12,7 @@
   year         = {2008},
   howpublished = {White paper},
   url          = {https://bitcoin.org/bitcoin.pdf},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Sec. 1 (derived from CRYSTALS-Dilithium); Sec. 3.2 (MLWE and
@@ -42,18 +42,30 @@
   doi          = {10.6028/NIST.FIPS.203}
 }
 
-% Cited only as the scheme ML-DSA derives from (FIPS 204, Introduction).
-@article{dilithium,
-  author       = {L\'{e}o Ducas and Eike Kiltz and Tancr\`{e}de Lepoint
-                  and Vadim Lyubashevsky and Peter Schwabe and Gregor Seiler
-                  and Damien Stehl\'{e}},
-  title        = {{CRYSTALS-Dilithium}: A Lattice-Based Digital Signature Scheme},
-  journal      = {IACR Transactions on Cryptographic Hardware and Embedded Systems},
-  volume       = {2018},
-  number       = {1},
-  pages        = {238--268},
-  year         = {2018},
-  doi          = {10.46586/tches.v2018.i1.238-268}
+% Sec. 1 (hash-based); Sec. 11, Table 2 (SLH-DSA-SHAKE-256s: category 5,
+% 64-byte public key, 29,792-byte signature).
+@techreport{fips205,
+  author       = {{National Institute of Standards and Technology}},
+  title        = {Stateless Hash-Based Digital Signature Standard},
+  institution  = {U.S. Department of Commerce},
+  type         = {Federal Information Processing Standards Publication},
+  number       = {FIPS 205},
+  year         = {2024},
+  month        = aug,
+  doi          = {10.6028/NIST.FIPS.205}
+}
+
+% Sec. 6.1 (SHA3-384); Appendix A.1, Table 4 (SHA3-384: collision 192 bits).
+@techreport{fips202,
+  author       = {{National Institute of Standards and Technology}},
+  title        = {{SHA-3} Standard: Permutation-Based Hash and
+                  Extendable-Output Functions},
+  institution  = {U.S. Department of Commerce},
+  type         = {Federal Information Processing Standards Publication},
+  number       = {FIPS 202},
+  year         = {2015},
+  month        = aug,
+  doi          = {10.6028/NIST.FIPS.202}
 }
 
 % Abstract (polynomial-time quantum algorithms for factoring and discrete
@@ -118,19 +130,7 @@
   year         = {2020},
   howpublished = {Specification},
   url          = {https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
-% Sec. 2.8 (AEAD with a 256-bit key and a 96-bit nonce).
-@techreport{rfc8439,
-  author       = {Yoav Nir and Adam Langley},
-  title        = {{ChaCha20} and {Poly1305} for {IETF} Protocols},
-  institution  = {IETF},
-  type         = {RFC},
-  number       = {8439},
-  year         = {2018},
-  month        = jun,
-  doi          = {10.17487/RFC8439}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Sec. 1 ("Argon2 is a memory-hard function"; Argon2id MUST be supported);
@@ -155,7 +155,7 @@
   howpublished = {Cryptology ePrint Archive, Paper 2020/1143},
   year         = {2020},
   url          = {https://eprint.iacr.org/2020/1143},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % docs.rs winter-crypto 0.10.2, struct Rp64_256 (modulus 2^64 - 2^32 + 1,
@@ -166,44 +166,61 @@
   title        = {Winterfell: {winter-crypto} 0.10.2, {Rp64\_256} hash function},
   year         = {2024},
   url          = {https://docs.rs/winter-crypto/0.10.2/winter_crypto/hashers/struct.Rp64_256.html},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
-% Abstract (transparent: no trusted party); Sec. 1, p. 5 (no trusted setup);
-% Sec. 3.3, p. 22 ("Scalable Transparent ARgument of Knowledge (STARK)").
-@misc{starks,
-  author       = {Eli Ben-Sasson and Iddo Bentov and Yinon Horesh and Michael Riabzev},
-  title        = {Scalable, Transparent, and Post-Quantum Secure Computational Integrity},
-  howpublished = {Cryptology ePrint Archive, Paper 2018/046},
-  year         = {2018},
-  url          = {https://eprint.iacr.org/2018/046},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
-% Abstract ("we call it the Fast RS IOPP (FRI)").
-@inproceedings{fri,
-  author       = {Eli Ben-Sasson and Iddo Bentov and Yinon Horesh and Michael Riabzev},
-  title        = {Fast {Reed-Solomon} Interactive Oracle Proofs of Proximity},
-  booktitle    = {45th International Colloquium on Automata, Languages, and
-                  Programming (ICALP 2018)},
-  series       = {LIPIcs},
-  volume       = {107},
-  pages        = {14:1--14:17},
-  year         = {2018},
-  doi          = {10.4230/LIPIcs.ICALP.2018.14}
-}
-
-% README (polynomial commitment schemes for polynomial IOPs); p3-fri 0.8.0
-% README ("a FRI-based polynomial commitment scheme"), HidingFriPcs (random
-% codewords; "masks each committed column with N uniform base-field
-% values"); p3-merkle-tree 0.8.0 MerkleTreeHidingMmcs ("each
-% leaf is 'salted' with random elements").
+% Version 0.9.0-rc.2, the version CypherCoin's Cargo.lock pins. p3-fri crate
+% docs ("a FRI-based polynomial commitment scheme"; HidingFriPcs "masks each
+% committed column with N uniform base-field values", random codewords);
+% p3-merkle-tree MerkleTreeHidingMmcs ("each leaf is 'salted' with random
+% elements"); p3-uni-stark ProvenSecurity (proven security level; follows
+% Theorems 2 and 3 of ePrint 2024/1553, list- and unique-decoding regimes).
 @misc{plonky3,
   author       = {{Plonky3 contributors}},
-  title        = {Plonky3: A Toolkit for Polynomial {IOPs}, version 0.8.0},
+  title        = {Plonky3: A Toolkit for Polynomial {IOPs}, version 0.9.0-rc.2},
   year         = {2026},
   url          = {https://github.com/Plonky3/Plonky3},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
+}
+
+% Abstract (a signature scheme from a zero-knowledge proof of knowledge of a
+% preimage of the RPO permutation); Sec. 4.4.2, Theorems 2 and 3
+% (round-by-round soundness of the DEEP-ALI IOP, list- and unique-decoding
+% regimes); Sec. 1 (no conjectures beyond the Johnson bound). Authors: KU
+% Leuven, 3MI Labs, Miden.
+@article{atapoor2024,
+  author       = {Shahla Atapoor and Cyprien Delpech de Saint Guilhem and Al Kindi},
+  title        = {{STARK}-Based Signatures from the {RPO} Permutation},
+  journal      = {IACR Communications in Cryptology},
+  volume       = {3},
+  number       = {2},
+  year         = {2026},
+  doi          = {10.62056/absgbn-3y},
+  note         = {Cryptology ePrint Archive, Paper 2024/1553}
+}
+
+% Abstract (a simpler security analysis of FRI, in particular its
+% round-by-round soundness). Authors: Nethermind Research, zkSecurity,
+% Ethereum Foundation. TCC 2026.
+@misc{garreta2025,
+  author       = {Albert Garreta and Nicolas Mohnblatt and Benedikt Wagner},
+  title        = {A Simplified Round-by-Round Soundness Proof of {FRI}},
+  howpublished = {Cryptology ePrint Archive, Paper 2025/1993},
+  year         = {2025},
+  url          = {https://eprint.iacr.org/2025/1993},
+  note         = {{Accessed}: Dec. 18, 2026}
+}
+
+% docs.rs page of version 0.10.1, the version CypherCoin's Cargo.lock pins:
+% "Pure Rust implementation of ChaCha20Poly1305 ...: an Authenticated
+% Encryption with Associated Data (AEAD) cipher"; types "Key type
+% (256-bits/32-bytes)" and "Nonce type (96-bits/12-bytes)".
+@misc{chacha20poly1305,
+  author       = {{RustCrypto developers}},
+  title        = {chacha20poly1305: The {ChaCha20Poly1305} {AEAD} Cipher,
+                  version 0.10.1},
+  url          = {https://docs.rs/chacha20poly1305/0.10.1/chacha20poly1305/},
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Version 2026.9.1 [NU7] (release tag of Nov. 18, 2026). Sec. 1 and 1.2
@@ -218,22 +235,19 @@
   year         = {2026},
   month        = nov,
   url          = {https://zips.z.cash/protocol/protocol.pdf},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
-% Abstract (pairing-based SNARK, three group elements); Sec. 2.2 (setup
-% produces a common reference string and a simulation trapdoor).
-% Motivation (Groth16 "requires a 'trusted setup'"; Orchard uses a proving
-% system that "does not require an SRS"); Specification (Halo 2).
-% Revision 1. Fee formula; Motivation (1,100-output transactions paying the
-% fee of a 2-output transaction).
+% Specification, Fee calculation (conventional_fee = marginal_fee times the
+% larger of grace_actions = 2 and logical_actions). Owners Hopwood,
+% Nuttycombe, Grigg; original author Bharadwaj.
 @misc{zip317,
   author       = {Aditya Bharadwaj and Daira-Emma Hopwood and Kris Nuttycombe
                   and Jack Grigg},
   title        = {{ZIP} 317: Proportional Transfer Fee Mechanism},
   year         = {2022},
   url          = {https://zips.z.cash/zip-0317},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Motivation (not valid in a block above nExpiryHeight); Specification
@@ -243,12 +257,9 @@
   title        = {{ZIP} 203: Transaction Expiry},
   year         = {2018},
   url          = {https://zips.z.cash/zip-0203},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
-% Abstract (coinbase funds mined to Sapling, later Orchard, addresses);
-% Deployment (Heartwood); Security and Privacy Considerations (coinbase
-% outputs are publicly viewable by design).
 % Sapling and Orchard internal key derivation (addresses "for internal
 % operations such as change", apart from external addresses given to senders).
 @misc{zip32,
@@ -256,7 +267,7 @@
   title        = {{ZIP} 32: Shielded Hierarchical Deterministic Wallets},
   year         = {2018},
   url          = {https://zips.z.cash/zip-0032},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Deriving Internal Keys ("A holder of the external IVK cannot derive the
@@ -267,7 +278,7 @@
   title        = {{ZIP} 316: Unified Addresses and Unified Viewing Keys},
   year         = {2021},
   url          = {https://zips.z.cash/zip-0316},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Table in "Generating the mnemonic" (256 bits of entropy, 24 words).
@@ -276,7 +287,7 @@
   title        = {{BIP} 39: Mnemonic Code for Generating Deterministic Keys},
   year         = {2013},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % P2WPKH: "The HASH160 of the public key must match the 20-byte witness program".
@@ -285,7 +296,7 @@
   title        = {{BIP} 141: Segregated Witness (Consensus Layer)},
   year         = {2015},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Specification ("guarantees detection of any error affecting at most 4
@@ -296,7 +307,7 @@
   title        = {{BIP} 173: Base32 Address Format for Native v0-16 Witness Outputs},
   year         = {2017},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Specification (constant 1 replaced with 0x2bc830a3); Motivation (the
@@ -306,7 +317,7 @@
   title        = {{BIP} 350: Bech32m Format for v1+ Witness Addresses},
   year         = {2020},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Motivation ("Bitcoin has traditionally used ECDSA signatures over the
@@ -316,7 +327,7 @@
   title        = {{BIP} 340: Schnorr Signatures for secp256k1},
   year         = {2020},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Abstract (median of the last 11 blocks).
@@ -325,7 +336,7 @@
   title        = {{BIP} 113: Median Time-Past as Endpoint for Lock-Time Calculations},
   year         = {2015},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0113.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Signalling by a version bit; threshold 1916 of 2016 blocks; ACTIVE one
@@ -335,7 +346,7 @@
   title        = {{BIP} 9: Version Bits with Timeout and Delay},
   year         = {2015},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0009.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % HeaderAndShortIDs (header, short ids, prefilled coinbase); receivers match
@@ -345,12 +356,9 @@
   title        = {{BIP} 152: Compact Block Relay},
   year         = {2016},
   url          = {https://github.com/bitcoin/bips/blob/master/bip-0152.mediawiki},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
-% Handshake (ephemeral secp256k1 keys, ElligatorSwift, X-only ECDH);
-% Motivation ("unauthenticated, opportunistic transport encryption"); Goals
-% (confidentiality against passive attacks).
 % "Introduction of assumed-valid blocks": skip script checks for ancestors of
 % the assumed-valid block.
 @misc{assumevalid,
@@ -358,7 +366,7 @@
   title        = {Bitcoin Core 0.14.0 Release Notes: Introduction of Assumed-Valid Blocks},
   year         = {2017},
   url          = {https://github.com/bitcoin/bitcoin/blob/master/doc/release-notes/release-notes-0.14.0.md},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Loading a snapshot ("checked against a hash that's been hardcoded in
@@ -368,19 +376,50 @@
   title        = {Assumeutxo Usage},
   howpublished = {Bitcoin Core documentation, doc/assumeutxo.md},
   url          = {https://github.com/bitcoin/bitcoin/blob/master/doc/assumeutxo.md},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
-% Abstract (monopolize all connections); Sec. 7, countermeasures 4
-% ("Feeler Connections") and 5 ("Anchor connections"), p. 141.
-@inproceedings{heilman,
-  author       = {Ethan Heilman and Alison Kendler and Aviv Zohar and Sharon Goldberg},
-  title        = {Eclipse Attacks on {Bitcoin's} Peer-to-Peer Network},
-  booktitle    = {24th USENIX Security Symposium},
-  pages        = {129--144},
-  year         = {2015},
-  url          = {https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/heilman},
-  note         = {{Accessed}: Dec. 4, 2026}
+% Adding an HTLC: update_add_htlc ("[sha256:payment_hash]", "redeemable in
+% return for a payment preimage"); Removing an HTLC: a receiving node checks
+% that the 32-byte payment_preimage SHA256-hashes to the HTLC's payment_hash.
+@misc{bolt2,
+  author       = {{Lightning Network specification contributors}},
+  title        = {{BOLT} \#2: Peer Protocol for Channel Management},
+  howpublished = {BOLT: Basis of Lightning Technology},
+  url          = {https://github.com/lightning/bolts/blob/master/02-peer-protocol.md},
+  note         = {{Accessed}: Dec. 18, 2026}
+}
+
+% Tag v32.1: "/** Run the feeler connection loop once every 2 minutes. **/
+% inline constexpr auto FEELER_INTERVAL = 2min;".
+@misc{bitcoinfeelers,
+  author       = {{Bitcoin Core developers}},
+  title        = {Bitcoin Core v32.1, src/net.h},
+  year         = {2026},
+  url          = {https://github.com/bitcoin/bitcoin/blob/v32.1/src/net.h},
+  note         = {{Accessed}: Dec. 18, 2026}
+}
+
+% Tag v32.1, file table: anchors.dat ("Anchors are last known outgoing
+% block-relay-only peers that are tried to re-connect to on startup").
+@misc{bitcoinanchors,
+  author       = {{Bitcoin Core developers}},
+  title        = {Bitcoin Core v32.1, doc/files.md: Data Directory Layout},
+  year         = {2026},
+  url          = {https://github.com/bitcoin/bitcoin/blob/v32.1/doc/files.md},
+  note         = {{Accessed}: Dec. 18, 2026}
+}
+
+% Sec. 2.3.2, Eq. (2) (base fee times 1 + 1/8 (s - s_target)/s_target; up
+% 12.5% after a maximum-size block, down 12.5% after an empty one; the target
+% is half the maximum). Author: Columbia University.
+@misc{roughgarden,
+  author       = {Tim Roughgarden},
+  title        = {Transaction Fee Mechanism Design for the {Ethereum}
+                  Blockchain: An Economic Analysis of {EIP-1559}},
+  howpublished = {arXiv:2012.00854},
+  year         = {2020},
+  doi          = {10.48550/arXiv.2012.00854}
 }
 
 % PR description ("2 additional outbound connections that are only used for
@@ -391,11 +430,9 @@
   howpublished = {Bitcoin Core pull request 15759},
   year         = {2019},
   url          = {https://github.com/bitcoin/bitcoin/pull/15759},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
-% Sec. 4.3 (unlinkable payments: one-time keys); Sec. 4.4 (one-time ring
-% signatures); Sec. 4.2.1 (EdDSA over the curve with q = 2^255 - 19).
 % Sec. 1.3, p. 3 (Monero derives from CryptoNote; one-time addresses and ring
 % signatures); Sec. 2.4, p. 20, and abstract (curve Ed25519).
 @misc{zerotomonero,
@@ -404,19 +441,16 @@
   year         = {2020},
   month        = apr,
   url          = {https://www.getmonero.org/library/Zero-to-Monero-2-0-0.pdf},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
-% The Basics ("how transaction amounts are hidden in Monero"; "After
-% September 2017, this feature became mandatory for all transactions").
-% The Basics ("require no trusted setup").
 % "removing 7/8 of unnecessary ring signature data"; "Other pruned nodes will
 % have a random 1/8 of the data, which they will also make available".
 @misc{moneropruning,
   author       = {{The Monero Project}},
   title        = {Moneropedia: Pruning},
   url          = {https://www.getmonero.org/resources/moneropedia/pruning.html},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % README (optimized for general-purpose CPUs; random code execution in a
@@ -427,7 +461,7 @@
   title        = {{RandomX}: A Proof-of-Work Algorithm Optimized for General-Purpose {CPUs}},
   year         = {2019},
   url          = {https://github.com/tevador/RandomX},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % LWMA description (average difficulty times target over the linearly
@@ -439,18 +473,7 @@
   howpublished = {GitHub issue, zawy12/difficulty-algorithms 3},
   year         = {2017},
   url          = {https://github.com/zawy12/difficulty-algorithms/issues/3},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
-% Specification (BASE_FEE_MAX_CHANGE_DENOMINATOR = 8; target = gas limit / 2);
-% Abstract ("The base fee per gas is burned").
-@misc{eip1559,
-  author       = {Vitalik Buterin and Eric Conner and Rick Dudley and Matthew Slipper
-                  and Ian Norden and Abdelhamid Bakhta},
-  title        = {{EIP-1559}: Fee Market Change for {ETH} 1.0 Chain},
-  year         = {2019},
-  url          = {https://eips.ethereum.org/EIPS/eip-1559},
-  note         = {{Accessed}: Dec. 4, 2026}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Sec. 4, items 1, 2 and 4 (two outbound relays; own transactions on one
@@ -477,22 +500,7 @@
   booktitle    = {13th USENIX Security Symposium},
   year         = {2004},
   url          = {https://www.usenix.org/conference/13th-usenix-security-symposium/tor-second-generation-onion-router},
-  note         = {{Accessed}: Dec. 4, 2026}
-}
-
-% Sec. 4.2 (gamma); Sec. 4.4, Observation 1, Eq. (9) (threshold
-% (1 - gamma)/(3 - 2 gamma): 1/3 at gamma = 0, 0 at gamma = 1).
-@inproceedings{eyal,
-  author       = {Ittay Eyal and Emin G{\"u}n Sirer},
-  title        = {Majority Is Not Enough: {Bitcoin} Mining Is Vulnerable},
-  booktitle    = {Financial Cryptography and Data Security (FC 2014)},
-  editor       = {Nicolas Christin and Reihaneh Safavi-Naini},
-  series       = {Lecture Notes in Computer Science},
-  volume       = {8437},
-  pages        = {436--454},
-  publisher    = {Springer},
-  year         = {2014},
-  doi          = {10.1007/978-3-662-45472-5_28}
+  note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Sec. 1 ("it is certain that they will get better"; "Algorithm agility is
@@ -524,44 +532,3 @@
   month        = oct,
   doi          = {10.6028/NIST.IR.8547}
 }
-
-% Executive Summary and Sec. 1.2: migrations "(e.g., 3DES to AES, MD5 to
-% SHA1, SHA1 to SHA2, RSA to ECC) to take a decade or more before completion".
-@techreport{ott2019,
-  author       = {David Ott and Christopher Peikert and {other workshop participants}},
-  title        = {Identifying Research Challenges in Post Quantum Cryptography
-                  Migration and Cryptographic Agility},
-  institution  = {Computing Community Consortium},
-  type         = {Workshop Report},
-  number       = {ccc2019report\_5},
-  year         = {2019},
-  note         = {arXiv:1909.07353},
-  doi          = {10.48550/arXiv.1909.07353}
-}
-
-% "The QRL has deployed XMSS, a NIST-approved post-quantum secure digital
-% signature scheme".
-% Sec. 1.1 (stateful; "If a secret key state is used twice, no cryptographic
-% security guarantees remain"); Sec. 4.1 (a tree of height h signs 2^h messages).
-% "QRL uses a Proof Of Work consensus algorithm called RandomX".
-% Key Features (Zond is proof-of-stake); Testnet V2, current release (ML-DSA-87
-% "across cryptography, execution, consensus and deposit contracts").
-% "each participants' signature is produced using quantum-safe Falcon keys".
-% Standard Accounts ("can also be secured by a quantum-resistant Falcon-1024
-% key instead of an Ed25519 key pair").
-% Post-quantum signatures arrive with the v42 consensus upgrade (algod v5.0.0);
-% rekeying moves an account to a Falcon key.
-% Tag v1.5.5 (commit d7c517d, Oct. 28, 2026): README.md:12; node/LICENSE:3;
-% wallet/waddrmgr/scoped_manager.go:157-183; node/txscript/opcode.go:264;
-% node/txscript/engine.go:49-52, 448-456, 494-498, 519-521;
-% xmss/src/xmss.cpp:12-29; release notes (PR 463).
-% Draft. Abstract (P2TR "with the key path spend removed"); "does not include
-% the introduction of post-quantum signature schemes".
-% Draft, assigned 2026-02-11. Specification: phase A ("Permitted sends are
-% from legacy scripts to PQ scripts", 160,000 blocks, about 3 years, after
-% activation); phase B ("nodes tighten requirements on verification of
-% ECDSA/Schnorr", 2 years after phase A); "Requires: TBD Post Quantum
-% Signature BIP".
-% Steps 1-4: "Traditional EOA-based transactions are disabled"; a STARK proof
-% of knowledge of the private preimage x behind the key (e.g. a BIP-32 seed);
-% the account then becomes a smart contract wallet.

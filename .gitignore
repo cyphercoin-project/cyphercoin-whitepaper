@@ -14,6 +14,10 @@
 *.toc
 .DS_Store
 
+# Local editor settings.
+.vscode/
+build/
+
 # The AI assistant's instruction files are kept locally, never committed
 # (as in the core repository).
 .claude/
