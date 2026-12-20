@@ -514,8 +514,8 @@ Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM). It
 encapsulates a shared secret under the receiver's ML-KEM-1024 key, the
 category~5 parameter set of FIPS~203 \cite{fips203}. It then encrypts the note with
 ChaCha20-Poly1305 \cite{chacha20poly1305} under a key that BLAKE3 derives from
-that secret. The plaintext always carries a full 512-byte memo. Every
-sealed note is therefore 2,185 bytes long, and its length reveals nothing.
+that secret. The plaintext always carries a full 128-byte memo. Every
+sealed note is therefore 1,801 bytes long, and its length reveals nothing.
 Wallets find their notes by trying to open every sealed note in each
 block.
 
@@ -574,7 +574,7 @@ makes public. One composed proof covers five statements.
     \node[pub] (p4) at (10.8,-1.2) {Fee and transparent amount};
     \node[pub] (p5) at (10.8,-2.25) {Domain tag, chain id, binding};
     \node[box, text width=3.9cm] (sealed) at (5.4,-2.25)
-    {Sealed notes (ML-KEM-1024 with ChaCha20-Poly1305, 2,185~B each) and their $\mathsf{cm2}$};
+    {Sealed notes (ML-KEM-1024 with ChaCha20-Poly1305, 1,801~B each) and their $\mathsf{cm2}$};
     \foreach \n in {n1,n2,n3,n4}
     \draw[arr] (\n.east) -- (\n.east -| stark.west);
     \foreach \n in {p1,p2,p3,p4}
@@ -1175,7 +1175,7 @@ filling its own blocks pays the fees to itself.
 
 A block may therefore
 create at most 384 shielded outputs, enough for six 64-note batches.
-That caps the growth near 2.5~GB a day. A block may also add at most
+That caps the growth near 2.1~GB a day. A block may also add at most
 350,000 bytes of new account state, about 1~GB a day. A new account counts
 256 bytes and a registered key its length. Reaching either cap counts as a
 full lane for the base fee, so spam of either kind raises its price.
@@ -1323,7 +1323,7 @@ Figure~\ref{fig:prune} shows an example.
 \end{figure}
 
 A node that synced from the first block keeps each block's shielded
-outputs for good, about 2.3~KB each, even when it prunes. A wallet
+outputs for good, about 1.9~KB each, even when it prunes. A wallet
 restored on such a node can therefore find all its notes. A node that
 started from a snapshot holds no sealed notes from below the snapshot, so
 a wallet restored on it misses older notes. An
