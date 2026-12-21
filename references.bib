@@ -148,25 +148,17 @@
   doi          = {10.17487/RFC9106}
 }
 
-% Abstract ("arithmetization-oriented hash functions").
-@misc{rescueprime,
-  author       = {Alan Szepieniec and Tomer Ashur and Siemen Dhooghe},
-  title        = {Rescue-Prime: A Standard Specification ({SoK})},
-  howpublished = {Cryptology ePrint Archive, Paper 2020/1143},
-  year         = {2020},
-  url          = {https://eprint.iacr.org/2020/1143},
-  note         = {{Accessed}: Dec. 18, 2026}
-}
-
-% docs.rs winter-crypto 0.10.2, struct Rp64_256 (modulus 2^64 - 2^32 + 1,
-% state width 12, 256-bit digest; "The above parameters target 128-bit
-% security level").
-@misc{winterfell,
-  author       = {{Winterfell contributors}},
-  title        = {Winterfell: {winter-crypto} 0.10.2, {Rp64\_256} hash function},
-  year         = {2024},
-  url          = {https://docs.rs/winter-crypto/0.10.2/winter_crypto/hashers/struct.Rp64_256.html},
-  note         = {{Accessed}: Dec. 18, 2026}
+% ePrint page, checked: abstract ("arithmetization-oriented hash function";
+% "Poseidon2 can be either a sponge or a compression function"); published at
+% AFRICACRYPT 2023. Authors: Ponos Technology, Ethereum Foundation, Horizen Labs.
+@inproceedings{poseidon2,
+  author       = {Lorenzo Grassi and Dmitry Khovratovich and Markus Schofnegger},
+  title        = {{Poseidon2}: A Faster Version of the {Poseidon} Hash Function},
+  booktitle    = {Progress in Cryptology -- AFRICACRYPT 2023},
+  pages        = {177--203},
+  publisher    = {Springer},
+  year         = {2023},
+  doi          = {10.1007/978-3-031-37679-5_8}
 }
 
 % Version 0.9.0-rc.2, the version CypherCoin's Cargo.lock pins. p3-fri crate
