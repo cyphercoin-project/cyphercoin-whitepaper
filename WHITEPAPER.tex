@@ -1369,13 +1369,14 @@ and transaction status are shown as the node reports them, so a user should ask 
 \label{sec:software}
 
 % CypherCoin docs/REPRODUCIBLE_BUILDS.md: pinned container build,
-% byte-identical files, verify.sh needs at least two builders; a release is
-% announced only once two builders have signed it.
+% byte-identical files, verify.sh needs at least two builder keys; a release is
+% announced only once two builder keys have signed it.
 The desktop application bundles the node, a wallet, a miner and a swap
 screen. Releases are built in a
-pinned container so that independent builders get byte-identical files.
-Each builder signs the checksums with ML-DSA-87. A release is announced
-only once at least two builders have rebuilt and signed it.
+pinned container so that separate computers can get byte-identical files.
+Each builder key signs the checksums with ML-DSA-87. A release is announced
+only once at least two builder keys have signed it. On testnet, one person
+can hold both keys.
 
 \section{Security Model}
 \label{sec:security}
