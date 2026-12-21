@@ -1433,26 +1433,6 @@ second signature on releases.
 or the circuits yet. The public testnet is not open yet, and testnet CYPHR
 will have no value.
 
-\section{Planned Work}
-\label{sec:planned}
-
-The parts below are planned and not in use on any network. The figures are
-plans, not measured results.
-
-\textbf{CypherFold.} Today every shielded transaction carries its own proof.
-With CypherFold, miners will merge many of these proofs into one. More
-payments then fit in a block, and home nodes store less. The miner that
-merges a proof will earn 25\% of that transaction's fee, and the miner of the
-block 75\%. Both lanes will become one block space of 6~MB with one fee rule,
-with a target of about 40 shielded transactions a second.
-
-\textbf{Private mining.} One shielded payment will carry the subsidy and the
-fees, so a block will need no miner address. The amount will stay public, so
-everyone can still count the supply.
-
-\textbf{Proof signatures.} A new signature scheme will let a hash-based proof
-authorize a transparent transaction. ML-DSA-87 will stay allowed.
-
 \section{Conclusion}
 
 CypherCoin is proof-of-work money with a fixed supply, and no primitive
