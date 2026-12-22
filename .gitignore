@@ -1,5 +1,7 @@
-# LaTeX build output: the PDF is published as a release asset, not tracked.
+# LaTeX build output. The built whitepaper is kept in the repository and
+# also published as a release asset; other PDFs are not tracked.
 *.pdf
+!WHITEPAPER.pdf
 *.aux
 *.bbl
 *.bcf
