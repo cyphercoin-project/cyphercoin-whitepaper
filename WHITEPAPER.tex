@@ -19,6 +19,9 @@
 \usetikzlibrary{arrows.meta,positioning,calc,fit}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+% A number that must still be measured. The lead fills each one in before
+% the release, and then no marker stays.
+\newcommand{\MEASURE}[1]{\textbf{[MEASURE: #1]}}
 \usepackage[hidelinks]{hyperref}
 % Let long URLs in the references break at hyphens too, so their lines do
 % not stretch.
@@ -49,15 +52,17 @@
   one. Every address also commits to a backup secret, so its owner can move
   it to a new scheme even after a sudden break. Privacy is optional. A
   payment between shielded addresses hides its sender, receiver and amount
-  behind one STARK proof built with Plonky3. The proof needs no trusted
+  behind a STARK proof built with Plonky3. The proof needs no trusted
   setup, and its proven soundness is 128 bits against a quantum attacker.
   ML-KEM-1024 seals each new note to its
   receiver and secures every peer connection. A new block follows every
-  30 seconds under RandomX proof-of-work. Each block has a 2~MB transparent
-  lane and a 6~MB shielded lane, each with its own base fee. A shielded
-  transaction is billed the same 4,827 bytes as a transparent one, so
-  privacy costs about the same. The supply is capped at
-  27 million CYPHR. No outside audit has taken place yet.
+  30 seconds under RandomX proof-of-work. Each block has one budget of
+  bytes and one price for each action, so a shielded transaction costs the
+  same as a transparent one. A miner can take its whole income into one
+  shielded note. Mining computers can also merge the proofs of many shielded
+  transactions into one proof, for a share of their fees. This merging is
+  off at launch, until tests measure it on three machines. The supply is
+  capped at 27 million CYPHR. No outside audit has taken place yet.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -129,9 +134,9 @@ the primitive it rests on.
     1/1/{Batches to 250 recipients,\\hash locks for swaps}/part,
     2/1/{Shielded transaction,\\one Plonky3 STARK}/pq,
     3/1/{Sealed notes,\\ML-KEM-1024}/pq,
-    0/2/{RandomX\\proof-of-work}/part,
-    1/2/{LWMA difficulty,\\30-second blocks}/part,
-    2/2/{Two lanes,\\each with a base fee}/part,
+    0/2/{RandomX proof-of-work,\\30-second blocks}/part,
+    1/2/{One block budget,\\one price per action}/part,
+    2/2/{Proofs beside the block,\\merging off at launch}/part,
     3/2/{Upgrades by\\miner signalling}/part,
     0/3/{ML-KEM-1024 key exchange,\\ChaCha20-Poly1305}/pq,
     1/3/{Dandelion++\\transaction relay}/part,
@@ -139,7 +144,7 @@ the primitive it rests on.
     3/3/{Anchors, feelers,\\block-relay-only peers}/part,
     0/4/{SHA3-384 sparse\\Merkle state tree}/part,
     1/4/{Pruning with\\shared history}/part,
-    2/4/{Shielded outputs\\kept for good}/part,
+    2/4/{Sealed notes for 3 days,\\30 days or always}/part,
     3/4/{Assume-valid sync,\\pinned snapshot}/part}
     \node[\sty, anchor=west] at (2.75+\x*3.6,-\y*\rowgap) {\txt};
   \end{tikzpicture}
