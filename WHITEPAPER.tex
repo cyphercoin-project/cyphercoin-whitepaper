@@ -1221,27 +1221,30 @@ equality, so a fault in the shielded layer cannot create CYPHR unseen.
 
 \subsection{Block Reward and Maturity}
 
-A block's reward is its subsidy plus the fees it collects. Nodes credit
-the reward at once but lock it for 240 blocks, about two hours. A reorganization
+A block's reward is its subsidy plus the fees it collects, less the share of
+any mergers. Nodes credit the reward at once but lock it for 240 blocks, about two hours. A reorganization
 can never reach a reward that is already spendable, because the lock is
 longer than the 100-block limit.
 
-A miner may take the subsidy into a shielded note. The coinbase seals
-the note to the miner's shielded address, and the note joins the commitment tree 240
-blocks later. Only the subsidy can be private. Its amount stays public, and the block still names a
-transparent miner address that receives the fees.
+By default the miner takes its whole reward into one shielded note, and the
+block names no miner address. The value of the note stays public, so anyone
+can check the supply. Each node computes the commitment of the note from that
+value, so the coinbase needs no proof and costs the miner no
+hashrate. The note joins the commitment tree 240 blocks later. A miner may
+still choose a transparent address instead.
 
 \subsection{Fees and Long-Term Security}
 
-Every fee goes to the miner of the block, base fee and tip alike, and
+Every fee goes to the miner of the block, price and tip alike, and
 nothing is burned. Under a fixed cap, a burned fee would shrink the
-supply for good.
+supply for good. The only exception is the share of the mergers in the fees of
+merged transactions.
 
 % nakamoto2008: Sec. 6 ("the incentive can transition entirely to transaction fees").
 Once the subsidy ends, miners earn fees alone \cite{nakamoto2008}. The subsidy is still above 0.2~CYPHR per block after
 16 years, so fees have decades to grow. A miner may fill its own blocks to
-raise the base fee and keep what it pays. The design accepts that risk,
-and the fixed lanes bound it.
+raise the price and keep what it pays. The design accepts that risk,
+and the fixed block budget bounds it.
 
 \section{Fee Market}
 \label{sec:fees}
