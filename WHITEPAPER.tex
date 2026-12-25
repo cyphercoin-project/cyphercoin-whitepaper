@@ -892,9 +892,9 @@ proof set the limit.
 \section{Consensus}
 \label{sec:consensus}
 
-Table~\ref{tab:params} lists the consensus parameters at launch. The
-chain hash, the lane budgets, the base-fee floor, the reward maturity and
-the per-block caps are fields of the rule set. A signalled upgrade can change them.
+Table~\ref{tab:params} lists the consensus parameters at launch. Most of
+them are fields of the rule set, such as the block budget, the price floor
+and the merge share. A signalled upgrade can change them.
 
 \begin{table}[!t]
   \caption{Consensus Parameters at Launch}
@@ -918,14 +918,59 @@ the per-block caps are fields of the rule set. A signalled upgrade can change th
     Supply cap                 & 27,000,000 CYPHR                                                                  \\
     Full subsidy               & 3.21428571 CYPHR, halving every 4,200,000 blocks                                  \\
     Slow start                 & 86,400 blocks                                                                    \\
-    Lane budgets               & 2~MB transparent, 6~MB shielded                                                  \\
-    Base fee floor             & 208 base units per billed byte                                                   \\
+    Block budget               & 6~MB of wire bytes, with a share for transparent transactions and a share for single proofs \MEASURE{result of the 8~MB block test} \\
+    Price floor                & 0.001~CYPHR for a simple transaction                                             \\
+    Price window               & The current block and the 3 below it                                             \\
+    Single proofs per block    & At most 16                                                                       \\
+    Merge share                & 25\% of the fees of merged transactions, merging off at launch                   \\
     Shielded outputs per block & At most 384                                                                      \\
     New state per block        & At most 350,000 bytes                                                            \\
     Account writes per block   & At most 8,000                                                                    \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\subsection{Block Format}
+
+A block has a header, a body and a proof section (Fig.~\ref{fig:block}).
+The body holds the coinbase and the transactions without their proofs. The
+proof section beside it holds every STARK of the block, single proofs and at
+most one bundle. The header commits to the section with a proofs root.
+This is a Merkle root over the heads of the proofs. A head names a proof by its
+length and by a hash of each part of 256~KiB.
+
+A block without its complete proof section is not valid yet. The id of a
+shielded transaction does not cover its proof bytes. A merged transaction
+therefore keeps the id it had with its own proof, and nobody can change the id
+by changing the proof. Peers still name a transaction with its proof by a
+separate relay id. When a miner takes its income privately, the miner address
+in the header holds a fixed placeholder.
+
+\begin{figure}[!t]
+  \centering
+  \begin{tikzpicture}
+    \node[box, text width=7.75cm, font=\tiny] (hdr) {\textbf{\scriptsize Header}\\[2pt]
+      \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+        Version       & Proofs root      \\
+        Height        & Nonce            \\
+        Timestamp     & Difficulty       \\
+        Previous hash & Miner address    \\
+        Merkle root   & Price per action \\
+        Receipts root & Upgrade signals  \\
+        State root    & New-state bytes  \\
+      \end{tabular}};
+    \node[box, anchor=north west, minimum width=3.0cm, text width=2.8cm,
+    minimum height=1.15cm] (b) at ($(hdr.south west)+(0,-0.2)$)
+    {\textbf{Body}\\{\tiny coinbase and transactions, without proofs}};
+    \node[box, fill=blue!7, anchor=north west, minimum width=4.92cm,
+    text width=4.7cm, minimum height=1.15cm] (ps) at (b.north east)
+    {\textbf{Proof section}\\{\tiny single proofs and at most one bundle}};
+  \end{tikzpicture}
+  \caption{A block. The header fields are hashed down the left column, then
+    down the right one. The proofs root commits to the proof section, and the
+    Merkle root to the body.}
+  \label{fig:block}
+\end{figure}
 
 \subsection{Proof-of-Work}
 \label{sec:pow}
@@ -1212,31 +1257,6 @@ transparent one, so a shared lane would let either kind crowd out the
 other. A budget grows only through an upgrade, never with demand.
 Figure~\ref{fig:block} shows a block's header and its two lanes.
 
-\begin{figure}[!t]
-  \centering
-  \begin{tikzpicture}
-    \node[box, text width=7.75cm, font=\tiny] (hdr) {\textbf{\scriptsize Header}\\[2pt]
-      \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
-        Version       & Nonce                      \\
-        Height        & Difficulty                 \\
-        Timestamp     & Miner address              \\
-        Previous hash & Base fee, transparent lane \\
-        Merkle root   & Base fee, shielded lane    \\
-        Receipts root & Upgrade signals            \\
-        State root    & New-state bytes            \\
-      \end{tabular}};
-    \node[box, anchor=north west, minimum width=1.98cm, text width=1.75cm,
-    minimum height=1.15cm] (t) at ($(hdr.south west)+(0,-0.2)$)
-    {\textbf{Transparent}\\2~MB\\{\tiny coinbase, transactions, batches}};
-    \node[box, fill=blue!7, anchor=north west, minimum width=5.94cm,
-    text width=5.7cm, minimum height=1.15cm] (sl) at (t.north east)
-    {\textbf{Shielded lane}, 6~MB\\{\tiny shielded transactions, at most 384 new outputs}};
-  \end{tikzpicture}
-  \caption{A block. The header fields appear in the order they are hashed.
-    The two lanes are drawn to scale, and each lane's base fee is a header
-    field.}
-  \label{fig:block}
-\end{figure}
 
 \begin{table}[!t]
   \caption{Block Lanes at Launch}
