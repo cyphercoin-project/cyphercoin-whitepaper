@@ -769,6 +769,126 @@ which a break of Poseidon2 does not touch. The spend key and the recovery
 secret come from one secret per shielded address. The claim proof checks both derivations, so
 each address has exactly one spend key that a claim can use.
 
+% OWNER READ: merging of shielded proofs, the merge market and the light lane.
+\section{Merging Shielded Proofs}
+\label{sec:merge}
+
+A wallet proof is about 0.7~MB, so a block holds only a few shielded
+transactions that carry their own proofs. CypherCoin can therefore merge many
+proofs into one. This merging is built, but it is off at launch. It stays off
+until tests on three machines measure its time and memory. Until then, every
+shielded transaction carries its own proof.
+
+% OWNER READ
+\subsection{Groups and Merges}
+
+A wallet always makes one proof for its shielded transaction. A merger is a
+mining computer that also merges. It takes eight waiting transactions and makes
+one group proof, which shows that all eight proofs are valid. Two group or
+merge proofs then become one merge proof, again and again. A recursive
+verifier inside the circuit checks each child proof.
+
+The merge proofs use the same field and the same Poseidon2-384 hash as the
+wallet proofs, at the same proven 128-bit quantum soundness. They need no
+hiding mode, because each wallet proof already hides its data and is public
+anyway. Each network pins the root of its merge keys in its rules, and every
+merge proof is checked against that root.
+
+A merge proof is about 3.4~MB, whatever the number of transactions under
+it \MEASURE{merge proof size, proving time and memory on three machines}.
+One proof covers up to 64 groups, or 512 shielded transactions, and a block
+carries at most one such bundle. The transactions under a bundle carry no
+proofs of their own. Each of them then takes about 4.8~KB, as a transparent
+transaction does.
+
+% OWNER READ
+\subsection{A Bundle in a Block}
+
+The miner puts one bundle and its transactions into the block. The bundle
+lists its members in order. A member can fail before the block, for example
+when its note is spent by another transaction. It then stays in the list as
+void, so the proof still holds. A void member changes no state and pays
+nothing, and one bad transaction cannot spoil the other members. Nodes check
+every other rule of each member, such as its nullifiers, anchor, expiry and
+price, in the usual way.
+
+Only full groups of eight stand at the bottom of a bundle. When fewer
+transactions wait, they go into the block with their own proofs or they wait
+for more. No rule asks for a bundle, so no block ever waits for a merge.
+
+% OWNER READ
+\subsection{Pay for Merging}
+
+The mergers receive 25\% of the fees of the merged transactions. The miner of
+the block receives the other 75\%. Each node of the bundle's tree names a
+payout slip, and its proof binds that slip. Nobody can take the pay
+of another merger without a new proof. The share is a field of the rule set,
+so an upgrade can tune it.
+
+The pay of a bundle is divided among its nodes by weight. A node over few
+executed transactions earns little, and a node over none earns nothing.
+Spreading the transactions over more groups and merges therefore gains
+nothing. Rounding leaves its rest with the miner, so the parts always add up
+to the fees.
+
+One job earns about the fee of one transaction. That is too little for a note
+of its own, since a note costs about one fee to spend. A slip therefore
+collects credits for 240 blocks. It then closes, and its total becomes one
+shielded note that matures 240 blocks later. The chain shows that one unknown
+merger did these jobs and what it earned, but not who it is.
+
+A merger should still connect over Tor. Over a clear connection, its peers
+can link its network address to its slip. A merger treats its own
+transactions like all others, so its choice of jobs does not mark them.
+
+Merge pay is no share of the block subsidy. With few mergers, hashing pays
+more than merging. When shielded transactions wait, their price rises, and the
+merge pay rises with it. The application shows both incomes.
+
+% OWNER READ
+\subsection{Who Merges What}
+
+No leader assigns the work. A merger announces a claim on its next job, and
+the claim ends after a short time. A claim can hold a transaction only once,
+so false claims delay it at most once. When two proofs cover the same work,
+nodes keep the first valid one. The miner then picks the block that pays it
+most. That is either single proofs alone, or one bundle beside single proofs
+and transparent transactions.
+
+% OWNER READ
+\subsection{The Light Lane}
+
+Without more, every node downloads every single proof before a merge. A light
+lane lets a node pass on the public part of a shielded transaction before it
+checks the proof. Only mergers and miners then fetch the proofs. The light
+lane is built, but it is off at launch. It gains almost nothing while traffic
+is low, and it brings the most new ways to attack. It stays off until the
+known attacks on its limits and its trust rules are solved.
+
+% OWNER READ
+\subsection{Throughput}
+
+Table~\ref{tab:speed} shows how many transactions a full block carries each
+second. Without merging, the block limits single proofs by count and by
+bytes. With merging, the cap on shielded outputs and the size of the merge
+proof set the limit.
+
+\begin{table}[!t]
+  \caption{Transactions per Second in Full Blocks}
+  \label{tab:speed}
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}L{3.2cm}L{2.2cm}L{2.2cm}@{}}
+    \toprule
+    Blocks hold                         & Shielded            & Transparent \\
+    \midrule
+    Single proofs only                  & \MEASURE{rate}      & \MEASURE{rate} \\
+    One bundle, no transparent load     & \MEASURE{rate}      & none        \\
+    One bundle, both kinds waiting      & \MEASURE{rate}      & \MEASURE{rate} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \section{Consensus}
 \label{sec:consensus}
 
