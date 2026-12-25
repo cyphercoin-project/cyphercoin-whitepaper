@@ -492,9 +492,13 @@ about an hour and can be built again safely.
 
 % zcashspec: Sec. 3.2 (notes), 3.2.2 (note commitments), 3.2.3 (nullifiers).
 Shielded value lives in notes \cite{zcashspec}. A note holds a value $v$, a spend address $a$ and a
-random trapdoor $r$. These take one, six and four field elements. The note commitment is a
-48-byte Poseidon2 hash of all eleven. Each block appends its new commitments to a
-Merkle tree of depth 40.
+random trapdoor $r$, which take one, six and six field elements. The note commitment
+has two levels of 48-byte Poseidon2 hashes. The inner hash binds the
+address and the first four elements of the trapdoor. The outer hash binds the inner
+hash, the value and the last two elements. A node can therefore compute the
+commitment of a note whose value is public, such as a mining reward.
+
+Each block appends its new commitments to a Merkle tree of depth 40.
 
 Spending a note reveals its nullifier
 $\mathsf{nf} = H_{\mathsf{dom},\mathsf{id}}(\mathsf{nk} \,\|\, \mathsf{cm})$. Here
@@ -507,11 +511,33 @@ reveals the same nullifier, and nodes refuse it. Nobody can link a nullifier to
 its commitment without $\mathsf{nk}$.
 
 The trapdoor is what hides a note, because its address is public and its
-value can often be guessed. At 256 bits it resists a
-Grover search at the 128-bit level. The spend address is a full 384-bit
+value can often be guessed. Its first four elements have 256 bits, and they
+alone resist a Grover search at the 128-bit level. Two notes share a
+commitment only if all six elements, 384 bits, are equal, or if someone finds
+a collision of Poseidon2-384. The quantum BHT search needs about $2^{128}$
+steps for either.
+
+The spend address is a full 384-bit
 digest. Two keys sharing one address could spend the same note under
 two unlinked nullifiers. Even the quantum BHT search needs
 about $2^{128}$ steps to find such a pair.
+
+Nobody chooses a trapdoor freely. The sender derives it with SHA3-384 from
+32 fresh random bytes, the place of the output and an origin. The origin of a
+shielded transaction is its first nullifier. The origin of a shield is a hash
+of its sender, time and expiry, and that of a mining reward is its height.
+Each origin appears at most once on a chain.
+% zcashspec: Sec. 4.7.3 (Orchard rho from the spent nullifier, rseed),
+% Sec. 8.4 (Faerie Gold attack).
+Zcash derives the randomness of an Orchard note from a spent nullifier for
+the same reason \cite{zcashspec}.
+
+The random bytes travel inside the sealed note, and the receiver's wallet derives
+the trapdoor again and compares the commitment. A note that breaks the rule
+holds no coins that the receiver can spend. The wallet shows it as
+faulty and leaves it out of the balance. Two valid notes therefore never share
+a commitment, and nodes need no list of all past commitments. This is what
+lets a small node check a block from the state root alone.
 
 \subsection{Sealed Notes}
 
@@ -524,6 +550,15 @@ category~5 parameter set of FIPS~203 \cite{fips203}. It then encrypts the note w
 ChaCha20-Poly1305 \cite{chacha20poly1305} under a key that BLAKE3 derives from
 that secret. The plaintext always carries a full 128-byte memo. Every
 sealed note is therefore 1,817 bytes long, and its length reveals nothing.
+
+A shielded transaction with two new notes uses a pair form. One ML-KEM-1024
+ciphertext carries the secret of the payee, and two boxes of equal length follow
+in random order. One box is for the payee and one is for the change. The key of the
+change box comes from the sender's seed, so it needs no second ciphertext.
+An observer cannot tell which box holds the change. The pair takes 2,038
+bytes instead of 3,634.
+
+Batches and mining rewards seal each note on its own.
 Wallets find their notes by trying to open every sealed note in each
 block.
 
@@ -583,7 +618,7 @@ makes public. One composed proof covers five statements.
     \node[pub] (p4) at (10.8,-1.2) {Fee and transparent amount};
     \node[pub] (p5) at (10.8,-2.25) {Domain tag, chain id, binding};
     \node[box, text width=3.9cm] (sealed) at (5.4,-2.25)
-    {Sealed notes (ML-KEM-1024 with ChaCha20-Poly1305, 1,817~B each) and their $\mathsf{cm2}$};
+    {Sealed notes (ML-KEM-1024 with ChaCha20-Poly1305) and their $\mathsf{cm2}$};
     \foreach \n in {n1,n2,n3,n4}
     \draw[arr] (\n.east) -- (\n.east -| stark.west);
     \foreach \n in {p1,p2,p3,p4}
@@ -620,10 +655,14 @@ cover a weakness in Poseidon2. Nor does it cover a missing constraint in a circu
 The halving is a generic estimate, not a proof for this protocol. Plonky3
 itself is still a release candidate.
 
-The proof of a shielded transaction measures about 705~KB. On eight cores, it took about
-0.9~seconds and 0.7~GB of memory to make. A larger blowup factor would
-shrink it but slow the wallet. The proof of a shield is about 600~KB and that of a
-re-key about 553~KB. The verifier refuses any proof larger than 1~MiB, decodes it strictly
+The proof of a shielded transaction measures about 0.7~MB. On eight cores, it takes about
+one second and 0.7~GB of memory to make. A larger blowup factor would
+shrink it but slow the wallet. The proof of a shield is a little smaller, and so is that of a
+re-key.
+
+The longer trapdoor adds no row and no column to any circuit.
+These sizes should therefore stay the same
+\MEASURE{proof sizes and proving times of a send, a shield and a batch with the six-element trapdoor}. The verifier refuses any proof larger than 1~MiB, decodes it strictly
 and requires its bytes to re-encode identically.
 
 \begin{table}[!t]
@@ -662,11 +701,10 @@ A shielded transaction spends at most two notes and creates two new
 notes. A shielded batch creates 16, 32 or 64 and pays at most 15, 31 or
 63 of them to recipients, plus one in change. The wallet pads the rest with
 zero-value notes sealed to throwaway keys. It then shuffles them, so only
-the batch size is public. A batch proof is little larger. It measures about
-709~KB for 16 notes, 752~KB for 32 and 791~KB for 64.
+the batch size is public. A batch proof is only a little larger.
 
-A wallet whose balance is spread over many notes merges them first. A
-merge is an ordinary shielded transaction. It spends two notes into one
+A wallet whose balance is spread over many notes joins them first. A
+join is an ordinary shielded transaction. It spends two notes into one
 note at the wallet's change address.
 
 \subsection{Anchors}
@@ -695,11 +733,23 @@ recomputes both of its commitments from the canonical transaction and
 checks that the value lies below $2^{60}$. A payee can thus show an
 auditor one payment without revealing anything else.
 
+\subsection{A Hidden Wallet}
+
+A person can be forced to open a wallet. The 24 words with an extra
+passphrase therefore open a second wallet with its own keys and addresses.
+The application never shows that a second wallet exists. Nothing on the
+chain links the two wallets. Under force, the owner can open the first
+wallet and keep the larger part of the funds in the second one.
+
 \subsection{Recovery After a Hash Break}
 
-Every shielded output also carries a second commitment $\mathsf{cm2}$,
-a SHA3-384 hash of the note's value, address, trapdoor and the
-receiver's owner tag. The owner tag is a SHA3-384 hash of a recovery
+Every shielded output also carries a second commitment $\mathsf{cm2}$.
+It is a SHA3-384 hash of the note's value, address, first four trapdoor
+elements and the receiver's owner tag. It leaves out the last two elements on
+purpose, because they do not change who owns the note or what it holds. A longer
+input would also double the size of the claim circuit.
+
+The owner tag is a SHA3-384 hash of a recovery
 secret that the wallet derives for each shielded address. No circuit
 checks $\mathsf{cm2}$, so it costs no proving time, but the transaction
 id binds it and the receiving wallet checks it. If Poseidon2 ever
@@ -714,8 +764,9 @@ tree position, so a reopened pool would let the note be spent again.
 Shielded payments then move to a new pool.
 
 A wallet derives the
-spend key $\mathsf{nk}$ and the recovery secret with SHA3-384 from one
-secret per shielded address. The claim proof checks both derivations, so
+spend key $\mathsf{nk}$, the recovery secret and every trapdoor with SHA3-384,
+which a break of Poseidon2 does not touch. The spend key and the recovery
+secret come from one secret per shielded address. The claim proof checks both derivations, so
 each address has exactly one spend key that a claim can use.
 
 \section{Consensus}
