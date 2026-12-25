@@ -1533,12 +1533,42 @@ Figure~\ref{fig:prune} shows an example.
   \label{fig:prune}
 \end{figure}
 
-A node that synced from the first block keeps each block's shielded
-outputs for good, about 1.9~KB each, even when it prunes. A wallet
-restored on such a node can therefore find all its notes. A node that
-started from a snapshot holds no sealed notes from below the snapshot, so
-a wallet restored on it misses older notes. An
-archive node keeps every block and serves the block explorer.
+\subsection{The Notes Window}
+
+Sealed notes stay in the block bodies, so the body window of a node is also
+its notes window. A home node keeps bodies for three days, a mining node for
+30 days and an archive node for good. The size budget wins over the days, but
+a node never keeps fewer than 240 blocks. After the window, a node keeps only
+the two commitments of each output and the value of each public payout.
+
+A wallet that was away longer than the window fetches the missing bodies from
+other nodes, and an archive node holds them all. A whole body is bound to its
+header by the Merkle root and the work. A node therefore cannot change a note
+to hide a payment. An archive node also serves the block explorer
+\MEASURE{disk use of a home node, a mining node and an archive node}.
+
+% OWNER READ: small home nodes.
+\subsection{Small Home Nodes}
+
+A small node keeps the state root, not the state. Each block reaches it with a
+witness, the branches of the state tree that the block touches. The node
+checks each branch against the state root of the parent header. It then runs
+the block with the same code as a full node and computes the new root. That
+root must equal the one in the header. The hash is SHA3-384, as on a full
+node.
+
+The node also keeps a small set of data that the root
+proves, such as the frontiers of both note trees.
+
+A small node needs no list of all note commitments, because the origin rule of
+the trapdoor makes a repeated commitment harmless. It starts only from the
+snapshot that its release pins. A deep reorganization halts it, as it halts a
+full node. It needs one honest peer that sends witnesses, but a dishonest peer
+can only delay it and cannot make it take an invalid block.
+
+The small mode is built in parts. It stays off until it holds every check of a
+full node. Its speed must also be measured first
+\MEASURE{disk and check time of a small node}.
 
 \subsection{Synchronization}
 
