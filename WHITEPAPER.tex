@@ -418,8 +418,8 @@ Stateless Hash-Based Digital Signature Algorithm (SLH-DSA) in FIPS~205
 \cite{fips205}. It rests on hash functions alone. It is
 off on every network. If lattice cryptography breaks, one upgrade turns
 ML-DSA-87 off and SLH-DSA on, and owners re-key to it. Its signatures are
-29,792 bytes, so a transparent lane would then hold about 66
-transactions a block instead of about 400. A test runs this whole switch, together with
+29,792 bytes, so a block would then hold far fewer transparent
+transactions, and each would pay actions for its extra bytes. A test runs this whole switch, together with
 a change of the chain hash, across reorganizations and restarts.
 
 \section{Transparent Transactions}
@@ -439,7 +439,7 @@ transparent transaction signs these fields together with ML-DSA-87.
 The transaction id is the SHA3-384 hash of the encoded payload. The chain
 id makes a signature useless on another network. A node also refuses any
 id it has already seen in a block, so nobody can replay a payment on the
-same chain. Fee fields are rates per billed byte.
+same chain. Fee fields are rates per action.
 
 \subsection{Registered Public Keys}
 
@@ -454,10 +454,10 @@ permanently, so the sender pays for its bytes.
 A batch pays 2 to 250 recipients under one signature. Its amount is the
 total, and each recipient must be a distinct address on the same network,
 other than the sender.
-A batch is billed as one transparent transaction plus 256 bytes per
-recipient. A payment to a fresh address creates an account in the state
-tree, and the 256 bytes cover that leaf. In the lane, each recipient
-weighs only the 46 bytes it really takes.
+A batch pays the actions of one transparent transaction, plus one action
+for each ten recipients. A payment to a fresh address creates an account of
+256 bytes in the state tree, and one action covers ten such accounts. In the
+block, each recipient weighs only the 46 bytes it really takes.
 
 \subsection{Hash Locks and Atomic Swaps}
 
