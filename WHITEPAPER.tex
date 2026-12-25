@@ -1445,8 +1445,14 @@ allocates more memory than its input. A frame holds at most 1~MiB.
 % receivers match short ids against their mempool.
 Blocks travel as compact blocks \cite{bip152}. A compact block carries
 the header, the coinbase and a short id for each other transaction. The receiver rebuilds the
-block from its own pool. A peer that cannot take compact blocks receives
-erasure-coded shards, and enough shards rebuild the block.
+block from its own pool.
+
+A compact block also names each proof of the block.
+The receiver takes the proofs it already holds from its pool and fetches the
+others in parts that fit one frame. A block whose proof section is not
+complete waits like an orphan, and a miner never builds on it. A peer that
+cannot take compact blocks receives erasure-coded shards, and enough shards
+rebuild the block.
 
 \subsection{Transaction Relay}
 
@@ -1462,6 +1468,11 @@ then find it harder to tell which node sent it first.
 The desktop application can also run a Tor onion service \cite{tor}.
 With Tor on, the node broadcasts its own transactions only over outbound
 links, since an inbound peer may know its real address.
+
+A node also sends cover messages over Tor at random Poisson times.
+An observer of its connections then cannot tell when it sends
+a real transaction. Cover traffic is on by default, but the user can turn it
+off to save the bandwidth that it costs MEASURE{bandwidth of cover traffic}.
 
 \subsection{Eclipse Resistance}
 
