@@ -1624,13 +1624,16 @@ defence. The design also has costs and known limits.
     Quantum forgery of a signature       & ML-DSA-87 on every signed transaction, no classical fallback               \\
     Later decryption of notes or traffic & ML-KEM-1024 for every sealed note and every connection                     \\
     Two keys behind one address          & 256-bit address hash, about $2^{85}$ quantum steps                         \\
-    Forged shielded proof                & STARK at a proven 128 bits against a quantum attacker; each block checks the supply \\
+    Forged shielded proof                & STARK at a proven 128 bits against a quantum attacker, merge proofs too; each block checks the supply \\
+    Two notes with one commitment        & 384-bit trapdoor from a unique origin, about $2^{128}$ quantum steps \\
+    Theft of merge pay                   & The payout slip is bound in the merge proof                                \\
+    One bad member in a bundle           & The member is void, and the rest of the bundle stays valid                 \\
     Break of ML-DSA-87                   & Re-key by a backup proof; SLH-DSA registered, off                     \\
     Break of Poseidon2                   & SHA3-384 commitment $\mathsf{cm2}$ on every note; recovery claims built, off \\
     Double spend                         & Proof-of-work; final after 102 confirmations                               \\
     Majority hashrate                    & Reorganization limit and halt, minimum work a release can pin, 240-block maturity      \\
     Inflation                            & Transparent balances plus the shielded pool equal the counted subsidy      \\
-    Spam and state growth                & Lane budgets; at most 384 outputs, 350,000 new-state bytes and 8,000 account writes a block \\
+    Spam and state growth                & One block budget with two shares; at most 384 outputs, 350,000 new-state bytes and 8,000 account writes a block \\
     Denial of service                    & Bounded decoding; signatures and proofs checked after cheap rules          \\
     Eclipse                              & Anchors, feelers, block-relay-only peers, caps per network group           \\
     Halting nodes cheaply                & A halt needs a branch with proven greater work                             \\
@@ -1639,27 +1642,33 @@ defence. The design also has costs and known limits.
 \end{table}
 
 \textbf{Costs.} CypherCoin pays for its quantum security in size. A
-transparent transaction is about 4.8~KB and a shielded one about 0.7~MB.
-A full block holds about eight shielded transactions, or one every four seconds.
+transparent transaction is about 4.8~KB. A shielded one with its own proof is
+about 0.7~MB, so a block without merging holds only a few of them. Merging
+lifts this limit, but it is off at launch.
+
 Optional privacy also gives a smaller anonymity set. A shielded
-transaction is billed like a transparent one to make privacy the normal
+transaction costs the same actions as a transparent one to make privacy the normal
 choice.
 
-\textbf{Limits of privacy.} Fees, batch sizes and timing are public. A
-shield or a withdrawal also shows its transparent address and amount. A
-node serving a wallet's scans learns which notes it spends, so a wallet
-should use its own node. Without Tor, peers see a node's network address.
-An observer of many links may still guess where a transaction started.
+\textbf{Limits of privacy.} Fees, batch sizes and the block of each
+transaction are public, and a payout slip shows the jobs of one merger. A
+shield or a withdrawal also shows its transparent address and amount.
 
-\textbf{Limits against quantum computers.} Sealed notes stay on the chain
-for good. If a later attack breaks ML-KEM-1024, anyone could read the value,
+A
+node serving a wallet's scans learns the notes it spends, so a wallet
+should use its own node. Without Tor, peers see a node's network address.
+An observer of many links may still guess where a transaction started,
+although cover traffic makes this harder.
+
+\textbf{Limits against quantum computers.} Archive nodes keep sealed
+notes for good. If a later attack breaks ML-KEM-1024, anyone could read the value,
 receiver and memo of every past note, but could not spend it. Some tools
 around the protocol also keep elliptic curves. These are the Bitcoin side of
 a swap, the onion keys of Tor, optional encryption of remote calls and a
 second signature on releases.
 
 \textbf{Limits of review.} Nobody outside the project has audited the code
-or the circuits yet. The public testnet is not open yet, and testnet CYPHR
+or the circuits yet, and that includes the recursive verifier of the merge proofs. The public testnet is not open yet, and testnet CYPHR
 will have no value.
 
 \section{Conclusion}
@@ -1669,7 +1678,9 @@ of its protocol rests on elliptic curves. Its signatures, note
 encryption, peer encryption and proofs all target 128-bit security
 against a quantum attacker. An upgrade can replace any of its algorithms,
 and every address and note already holds the backup that lets its owner
-follow.
+follow. Merged proofs and small home nodes can later raise the number of
+shielded payments and lower the cost of a node. Each of them is turned on only
+after measurements show that it is ready.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
