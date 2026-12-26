@@ -144,7 +144,7 @@ the primitive it rests on.
     3/3/{Anchors, feelers,\\block-relay-only peers}/part,
     0/4/{SHA3-384 sparse\\Merkle state tree}/part,
     1/4/{Pruning with\\shared history}/part,
-    2/4/{Sealed notes for 3 days,\\30 days or always}/part,
+    2/4/{Disk of 20~GB, 40~GB\\or every block}/part,
     3/4/{Assume-valid sync,\\pinned snapshot}/part}
     \node[\sty, anchor=west] at (2.75+\x*3.6,-\y*\rowgap) {\txt};
   \end{tikzpicture}
@@ -338,8 +338,8 @@ registry, so a new scheme needs no change to the transaction format.
     Kind         & Named by                      & In use                                & Off or reserved                \\
     \midrule
     Signature    & Address version byte          & 0: ML-DSA-87                          & 1: SLH-DSA-SHAKE-256s, off     \\
-    Note sealing & First byte of the sealed note & 2: ML-KEM-1024 with ChaCha20-Poly1305 & 1: ML-KEM-768                  \\
-    Proof system & Proof-system field            & 6: Plonky3 STARK over Poseidon2-384    & 1 to 5: earlier formats; 10: recovery proof, off \\
+    Note sealing & First byte of the sealed note & 5: one ML-KEM-1024 box per note; 4: the pair form & 1 to 3: retired \\
+    Proof system & Proof-system field            & 6: Plonky3 STARK over Poseidon2-384    & 1 to 5: earlier formats; 12: recovery proof, off; 10 and 11: refused \\
     Chain hash   & Block version, branch id      & 2: SHA3-384                           & 1: BLAKE3-256                  \\
     \bottomrule
   \end{tabular}
@@ -522,22 +522,33 @@ digest. Two keys sharing one address could spend the same note under
 two unlinked nullifiers. Even the quantum BHT search needs
 about $2^{128}$ steps to find such a pair.
 
-Nobody chooses a trapdoor freely. The sender derives it with SHA3-384 from
-32 fresh random bytes, the place of the output and an origin. The origin of a
-shielded transaction is its first nullifier. The origin of a shield is a hash
-of its sender, time and expiry, and that of a mining reward is its height.
-Each origin appears at most once on a chain.
+Nobody chooses a trapdoor freely. For each output the sender draws a seed of
+32 fresh random bytes. Two SHA3-384 digests of the chain id, an origin, the
+place of the output, the address and the seed give the six elements. Each
+element is 16 bytes of a digest, reduced modulo $p$, so it is within about
+$2^{-64}$ of uniform (calculated). The origin of a shielded transaction or a
+batch is its first nullifier. The origin of a mining reward is the height at
+which it is mined. The origin of a shield is $S$, a SHA3-384 hash of its
+sender, time and expiry. The proof of the shield binds $S$, and a consensus
+rule lets each $S$ come only once on a chain. A wallet therefore moves the
+time of its next shield one second forward when it must. Each origin appears
+at most once on a chain.
 % zcashspec: Sec. 4.7.3 (Orchard rho from the spent nullifier, rseed),
 % Sec. 8.4 (Faerie Gold attack).
 Zcash derives the randomness of an Orchard note from a spent nullifier for
 the same reason \cite{zcashspec}.
 
-The random bytes travel inside the sealed note, and the receiver's wallet derives
-the trapdoor again and compares the commitment. A note that breaks the rule
-holds no coins that the receiver can spend. The wallet shows it as
-faulty and leaves it out of the balance. Two valid notes therefore never share
-a commitment, and nodes need no list of all past commitments. This is what
-lets a small node check a block from the state root alone.
+The seed travels inside the sealed note in place of the trapdoor. The
+receiver's wallet takes the origin and the place from the chain, derives the
+trapdoor again and compares both commitments. A note that breaks the rule is
+a faulty payment. The wallet never counts it in the balance. A payer who
+wants one trapdoor under two origins needs about $2^{128}$ quantum steps
+(calculated, with a quantum computer that has quantum memory).
+
+Nodes need no list of all past commitments. A commitment that is equal to one
+already on the chain is not a fault. It is a second leaf of the same note,
+and one nullifier spends that note once. This is what lets a small node check
+a block from the state root alone.
 
 \subsection{Sealed Notes}
 
@@ -548,7 +559,10 @@ Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM). It
 encapsulates a shared secret under the receiver's ML-KEM-1024 key, the
 category~5 parameter set of FIPS~203 \cite{fips203}. It then encrypts the note with
 ChaCha20-Poly1305 \cite{chacha20poly1305} under a key that BLAKE3 derives from
-that secret. The plaintext always carries a full 128-byte memo. Every
+that secret. The plaintext holds the value, the address, the 32-byte seed and
+always a full 128-byte memo. The first byte of a sealed note names its form:
+5 for a note sealed on its own and 4 for the pair form below. Forms 1 to 3
+are retired, and nodes refuse them before any proof work. Every
 sealed note is therefore 1,817 bytes long, and its length reveals nothing.
 
 A shielded transaction with two new notes uses a pair form. One ML-KEM-1024
@@ -728,17 +742,26 @@ internal address. It therefore shows payments received, not the timing and
 leftover of every spend.
 
 A payment proof reveals the opening of one note that a transaction
-created. The verifier
-recomputes both of its commitments from the canonical transaction and
-checks that the value lies below $2^{60}$. A payee can thus show an
+created. Version~8 of the format carries the 48-byte transaction id, the
+place of the output, the value, the address, the 32-byte seed and the
+payee's owner tag, 190 bytes in all. Versions 6 and 7 are refused. The
+verifier takes the origin of the output from the chain, never from the
+proof. It derives the trapdoor, recomputes both commitments and checks that
+the value lies below $2^{60}$. A copy of the note in another transaction has
+another origin, so the proof does not open it. A payee can thus show an
 auditor one payment without revealing anything else.
 
 \subsection{A Hidden Wallet}
 
 A person can be forced to open a wallet. The 24 words with an extra
 passphrase therefore open a second wallet with its own keys and addresses.
-The application never shows that a second wallet exists. Nothing on the
-chain links the two wallets. Under force, the owner can open the first
+The desktop wallet file always has two places of the same size, and each
+place has its own password. An open runs one Argon2id, tries both places and
+always takes at least 1.5~seconds, so the time does not show which place
+opened. The application never shows that a second wallet exists, and nothing
+on the chain links the two wallets. The second wallet starts no swap and no
+miner. It also shows no payment notification, because the operating system
+keeps notifications outside the wallet file. Under force, the owner can open the first
 wallet and keep the larger part of the funds in the second one.
 
 \subsection{Recovery After a Hash Break}
@@ -758,7 +781,10 @@ notes with a proof that rests on SHA3-384 for ownership and value. The
 same upgrade must refuse re-keys by backup proof, because $C$ is a
 Poseidon2 hash too.
 
-These claims are built but off on every network. Once claims have run, no
+The claims use recovery proof system~12, which opens the notes with six
+trapdoor elements. The rules may allow only system~12, and only while the
+pool is frozen. Systems 10 and 11 served earlier note formats and are
+refused. These claims are built but off on every network. Once claims have run, no
 upgrade can reopen the frozen pool. A claim marks its note spent by its
 tree position, so a reopened pool would let the note be spent again.
 Shielded payments then move to a new pool.
@@ -869,9 +895,13 @@ known attacks on its limits and its trust rules are solved.
 \subsection{Throughput}
 
 Table~\ref{tab:speed} shows how many transactions a full block carries each
-second. Without merging, the block limits single proofs by count and by
-bytes. With merging, the cap on shielded outputs and the size of the merge
-proof set the limit.
+second. All its values are calculated from the consensus caps, not measured
+on a network. Without merging, the single-proof share of 5~MB holds seven
+shielded transactions of about 0.7~MB each. Beside them, the transparent
+share of 3~MB holds about 605 transparent transactions. With merging, the cap
+of 384 shielded outputs sets the limit. A bundle can then cover 192
+transactions with two new notes each. Six full batches of 64 notes pay 378
+receivers in one block instead, about 12.6 payments a second (calculated).
 
 \begin{table}[!t]
   \caption{Transactions per Second in Full Blocks}
@@ -882,9 +912,9 @@ proof set the limit.
     \toprule
     Blocks hold                         & Shielded            & Transparent \\
     \midrule
-    Single proofs only                  & \MEASURE{rate}      & \MEASURE{rate} \\
-    One bundle, no transparent load     & \MEASURE{rate}      & none        \\
-    One bundle, both kinds waiting      & \MEASURE{rate}      & \MEASURE{rate} \\
+    Single proofs only                  & 0.23 (calculated)   & 20 (calculated) \\
+    One bundle, no transparent load     & 6.4 (calculated)    & none        \\
+    One bundle, both kinds waiting      & 6.4 (calculated)    & 20 (calculated) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -918,7 +948,9 @@ and the merge share. A signalled upgrade can change them.
     Supply cap                 & 27,000,000 CYPHR                                                                  \\
     Full subsidy               & 3.21428571 CYPHR, halving every 4,200,000 blocks                                  \\
     Slow start                 & 86,400 blocks                                                                    \\
-    Block budget               & 6~MB of wire bytes, with a share for transparent transactions and a share for single proofs \MEASURE{result of the 8~MB block test} \\
+    Block budget               & 8~MB of wire bytes                                                               \\
+    Transparent share          & At most 3~MB, the coinbase included                                              \\
+    Single-proof share         & At most 5~MB                                                                     \\
     Price floor                & 0.001~CYPHR for a simple transaction                                             \\
     Price window               & The current block and the 3 below it                                             \\
     Single proofs per block    & At most 16                                                                       \\
@@ -929,6 +961,18 @@ and the merge share. A signalled upgrade can change them.
     \bottomrule
   \end{tabular}
 \end{table}
+
+\subsection{The Genesis Block}
+
+The genesis block holds no transaction, and its state tree is empty. Its
+Merkle root is a BLAKE3 hash of a message. The message holds the quote at
+the top of this paper, the block time, the network, its chain id, the slow
+start, the proof-of-work, the note format and the place of the proofs. On
+mainnet and testnet it ends with a Bitcoin block mined at the launch time.
+The note line reads ``ML-KEM-1024, rcm 384, seed and origin''. A chain with
+other rules for any of these lines therefore differs from its first block.
+The genesis hashes of the public networks are final only when that Bitcoin
+block exists.
 
 \subsection{Block Format}
 
@@ -1261,10 +1305,13 @@ while transparent ones wait.
 The transparent share caps the coinbase and the transparent transactions
 together. It always leaves room for one merge proof and some of its
 transactions. The single-proof share caps the transactions that bring their
-own proof, and it always leaves room for about 200 transparent ones. The two
-shares overlap, and both kinds of transaction pay one price. The budget grows
-only through an upgrade, never with demand
-\MEASURE{block budget after the 8~MB block test}.
+own proof, and it always leaves room for about 605 transparent ones. The
+budget is 8~MB, the transparent share 3~MB and the single-proof share 5~MB.
+The two shares overlap, and both kinds of transaction pay one price. The
+budget grows only through an upgrade, never with demand.
+
+A chain whose every block is full grows about 8.4~TB a year (calculated).
+Only archive nodes keep all of it.
 
 \subsection{Price per Action}
 
@@ -1469,10 +1516,50 @@ The desktop application can also run a Tor onion service \cite{tor}.
 With Tor on, the node broadcasts its own transactions only over outbound
 links, since an inbound peer may know its real address.
 
-A node also sends cover messages over Tor at random Poisson times.
-An observer of its connections then cannot tell when it sends
-a real transaction. Cover traffic is on by default, but the user can turn it
-off to save the bandwidth that it costs MEASURE{bandwidth of cover traffic}.
+Between two nodes of protocol~14, a stem transaction travels in a cell of
+one of two fixed sizes, 32~KiB or about 1~MiB. A node also sends empty cover
+cells to its own stem peer at the times of two Poisson processes, one for
+each size. An observer of the line sees cells of two sizes at random times
+and cannot tell which one carries a payment. The user chooses one of three
+modes.
+\begin{itemize}
+  \item \textbf{Normal}, the default, sends 1 large and 6 small cover cells
+        an hour, about 0.9~GB a month (calculated). A payment leaves at once
+        as one more cell.
+  \item \textbf{Strong} sends 4 large and 12 small cover cells an hour, about
+        3.3~GB a month (calculated). A payment waits for the next cover slot of
+        its size and is checked again before it leaves. A swap claim or
+        refund never waits.
+  \item \textbf{Off} sends no cover cells.
+\end{itemize}
+A receiver drops a cover cell after it checks the length and one byte. Each
+link may send at most three times the rate of the strong mode. A link that
+goes over this limit three times in an hour is closed.
+
+\subsection{Pools and the Proof Cache}
+
+A shielded transaction holds about 5~KB of public data and about 0.7~MB of
+proof. The pools therefore count the two parts apart. The pool of the chain
+holds at most 300~MiB, of which at most 200~MiB are proofs. It holds at most
+8,000 shielded transactions with 48~MiB of their public data. The relay pool
+shares one copy of each proof with it and adds at most 48~MiB of public
+data. The merge pool holds at most 32~MiB of bodies. All pools together
+therefore take at most 380~MiB (calculated). When a proof must leave to make
+room, its transaction keeps its body in the merge pool, where a bundle can
+still take it. At a new tip, a node asks the peers that it dialed for the
+proofs that it lost.
+
+\subsection{Swap Offers}
+
+Swap bots publish signed offers over the peer network. An offer names the
+pair, the direction, the price, the least and the most amount, and a Tor
+address. The key registered on the chain for the bot's address signs it. A
+node keeps an offer only while that address holds a bond of 10~CYPHR, and a
+bot that sells CYPHR must also hold its largest amount. Nodes judge the bond
+again at every new tip. An offer lives at most 6~hours. A node keeps at most
+512 offers in 4~MiB, one for each bot, pair and direction. The user picks an
+offer by hand, and the wallet checks the bond again before it reaches the bot
+over Tor.
 
 \subsection{Eclipse Resistance}
 
@@ -1498,9 +1585,13 @@ address cannot pose as a seed.
 \subsection{Pruning and Shared History}
 
 % moneropruning: "Other pruned nodes will have a random 1/8 of the data".
-Nodes prune by default. The budget for all chain data is 20~GB, and the
-data that every node keeps for good comes out of it first. Half of the rest holds the newest
-blocks, never fewer than 240, and half holds a part of the older history. All other bodies are
+Nodes prune by default. The default budget for all chain data is 20~GB, and
+the data that every node keeps for good comes out of it first. At its first
+start, the desktop application asks the user to choose 20~GB, 40~GB or every
+block. Half of the rest holds the newest
+blocks, never fewer than 240, and half holds a part of the older history.
+At full 8~MB blocks, half of 20~GB holds about 10 hours of blocks
+(calculated). All other bodies are
 cut to their headers. If the permanent data outgrows the budget, the node still keeps it. Pruning nodes share the older history between them
 \cite{moneropruning}.
 
@@ -1560,15 +1651,34 @@ node.
 The node also keeps a small set of data that the root
 proves, such as the frontiers of both note trees.
 
-A small node needs no list of all note commitments, because the origin rule of
-the trapdoor makes a repeated commitment harmless. It starts only from the
+A small node needs no list of all note commitments, because a repeated
+commitment is only a second leaf of the same note. It starts only from the
 snapshot that its release pins. A deep reorganization halts it, as it halts a
 full node. It needs one honest peer that sends witnesses, but a dishonest peer
 can only delay it and cannot make it take an invalid block.
 
-The small mode is built in parts. It stays off until it holds every check of a
-full node. Its speed must also be measured first
-\MEASURE{disk and check time of a small node}.
+The small mode is built. In this release it runs only on the development
+network, and it is off by default. It stays off on the public networks
+until a shadow run beside full nodes shows that it reaches the same state.
+Its disk use and check time are not measured yet. A full node serves small
+nodes only if its user turns this on. A small node that cannot check a spend
+answers ``not known here'' and never ``not spent''.
+
+\subsection{Wallet Witnesses at Home}
+
+A spend proves that its notes are leaves of the commitment tree. The proof
+needs the path of each note from its leaf to the root. A wallet that asks a
+node for a path tells that node which note it will spend. The wallet
+therefore builds the paths itself from the outputs that its scan reads anyway,
+and keeps them in its file, at most 4~MiB. It checks each path against the
+root before it saves it, after it loads it and before it builds a proof. A
+spend uses these paths only when their root is still in the anchor window.
+
+A wallet that starts its scan late needs the edge of the tree at a start
+block. Each block at a height that is a multiple of 1,024 is a start block.
+The node asks 2 or 3 peers for the edge at that block and compares the
+answers. At the end of the scan, the edge and every later output must give
+the root and size of the tree that the node knows.
 
 \subsection{Synchronization}
 
@@ -1625,7 +1735,9 @@ defence. The design also has costs and known limits.
     Later decryption of notes or traffic & ML-KEM-1024 for every sealed note and every connection                     \\
     Two keys behind one address          & 256-bit address hash, about $2^{85}$ quantum steps                         \\
     Forged shielded proof                & STARK at a proven 128 bits against a quantum attacker, merge proofs too; each block checks the supply \\
-    Two notes with one commitment        & 384-bit trapdoor from a unique origin, about $2^{128}$ quantum steps \\
+    Two notes with one commitment        & 384-bit trapdoor from a unique origin, about $2^{128}$ quantum steps; a repeat is one note \\
+    False payment                        & The receiver derives the trapdoor from the seed and the origin on the chain; a second origin for one trapdoor costs about $2^{128}$ quantum steps (calculated) \\
+    Shield origin used twice             & Each $S$ comes only once on a chain, also within the replay window \\
     Theft of merge pay                   & The payout slip is bound in the merge proof                                \\
     One bad member in a bundle           & The member is void, and the rest of the bundle stays valid                 \\
     Break of ML-DSA-87                   & Re-key by a backup proof; SLH-DSA registered, off                     \\
@@ -1655,8 +1767,10 @@ transaction are public, and a payout slip shows the jobs of one merger. A
 shield or a withdrawal also shows its transparent address and amount.
 
 A
-node serving a wallet's scans learns the notes it spends, so a wallet
-should use its own node. Without Tor, peers see a node's network address.
+node serving a wallet's scans sees which blocks the wallet reads. The wallet
+builds the paths of its notes itself, so it asks a node for a path only
+when its own paths are too old, and the node then learns which note it
+spends. A wallet should therefore use its own node. Without Tor, peers see a node's network address.
 An observer of many links may still guess where a transaction started,
 although cover traffic makes this harder.
 
