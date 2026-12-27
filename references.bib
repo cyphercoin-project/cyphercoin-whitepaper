@@ -5,7 +5,8 @@
 
 % Sec. 4 ("the longest chain, which has the greatest proof-of-work effort
 % invested in it"; "such as with SHA-256"); Sec. 6 ("the incentive can
-% transition entirely to transaction fees").
+% transition entirely to transaction fees"); Sec. 10 ("The necessity to
+% announce all transactions publicly").
 @misc{nakamoto2008,
   author       = {Satoshi Nakamoto},
   title        = {Bitcoin: A Peer-to-Peer Electronic Cash System},
@@ -171,15 +172,15 @@
   author       = {{Plonky3 contributors}},
   title        = {Plonky3: A Toolkit for Polynomial {IOPs}, version 0.9.0-rc.2},
   year         = {2026},
-  url          = {https://github.com/Plonky3/Plonky3},
+  url          = {https://crates.io/crates/p3-uni-stark/0.9.0-rc.2},
   note         = {{Accessed}: Dec. 18, 2026}
 }
 
 % Abstract (a signature scheme from a zero-knowledge proof of knowledge of a
 % preimage of the RPO permutation); Sec. 4.4.2, Theorems 2 and 3
 % (round-by-round soundness of the DEEP-ALI IOP, list- and unique-decoding
-% regimes); Sec. 1 (no conjectures beyond the Johnson bound). Authors: KU
-% Leuven, 3MI Labs, Miden.
+% regimes), read in the KU Leuven preprint of 3 Oct. 2024. Authors: KU
+% Leuven, 3MI Labs, Polygon Labs.
 @article{atapoor2024,
   author       = {Shahla Atapoor and Cyprien Delpech de Saint Guilhem and Al Kindi},
   title        = {{STARK}-Based Signatures from the {RPO} Permutation},
@@ -188,19 +189,21 @@
   number       = {2},
   year         = {2026},
   doi          = {10.62056/absgbn-3y},
+  url          = {https://cic.iacr.org/p/3/2/38},
   note         = {Cryptology ePrint Archive, Paper 2024/1553}
 }
 
-% Abstract (a simpler security analysis of FRI, in particular its
-% round-by-round soundness). Authors: Nethermind Research, zkSecurity,
-% Ethereum Foundation. TCC 2026.
-@misc{garreta2025,
+% Title (round-by-round soundness of FRI). Authors: Nethermind Research,
+% ZKSecurity, Ethereum Foundation (Crossref, OpenAlex). Full text not opened.
+@inproceedings{garreta2025,
   author       = {Albert Garreta and Nicolas Mohnblatt and Benedikt Wagner},
   title        = {A Simplified Round-by-Round Soundness Proof of {FRI}},
-  howpublished = {Cryptology ePrint Archive, Paper 2025/1993},
-  year         = {2025},
-  url          = {https://eprint.iacr.org/2025/1993},
-  note         = {{Accessed}: Dec. 18, 2026}
+  booktitle    = {Theory of Cryptography (TCC 2026)},
+  series       = {Lecture Notes in Computer Science},
+  pages        = {365--397},
+  publisher    = {Springer},
+  year         = {2026},
+  doi          = {10.1007/978-3-032-43624-5_12}
 }
 
 % docs.rs page of version 0.10.1, the version CypherCoin's Cargo.lock pins:
@@ -523,4 +526,33 @@
   year         = {2026},
   month        = oct,
   doi          = {10.6028/NIST.IR.8547}
+}
+
+% Fundamental Types ("signature: a 64-byte bitcoin Elliptic Curve signature").
+@misc{bolt1,
+  author       = {{Lightning Network specification contributors}},
+  title        = {{BOLT} \#1: Base Protocol},
+  howpublished = {BOLT: Basis of Lightning Technology},
+  url          = {https://github.com/lightning/bolts/blob/master/01-messaging.md},
+  note         = {{Accessed}: Dec. 27, 2026}
+}
+
+% Overview ("replaced SHA1/DH/RSA1024 with SHA3/ed25519/curve25519").
+@misc{torrend,
+  author       = {{The Tor Project}},
+  title        = {Tor Rendezvous Specification, Version 3},
+  url          = {https://spec.torproject.org/rend-spec/overview.html},
+  note         = {{Accessed}: Dec. 27, 2026}
+}
+
+% Abstract ("the propagation delay in the network is the primary cause for
+% blockchain forks"); Sec. IV (an attacker that can reduce the delay gains "a
+% considerable advantage"). Authors: ETH Zurich, Microsoft Research.
+@inproceedings{decker2013,
+  author       = {Christian Decker and Roger Wattenhofer},
+  title        = {Information Propagation in the {Bitcoin} Network},
+  booktitle    = {13th IEEE International Conference on Peer-to-Peer Computing (P2P)},
+  pages        = {1--10},
+  year         = {2013},
+  doi          = {10.1109/P2P.2013.6688704}
 }
