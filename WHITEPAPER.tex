@@ -842,8 +842,8 @@ nothing. The miner keeps what rounding leaves over, so the parts always add up t
 
 One job, a group or a merge, earns about the fee of one transaction. That is too little for a note
 of its own, since a note costs about one fee to spend. A slip therefore
-collects credits for 240 blocks. A block may open at most 128 new slips. It then closes, and its total becomes one
-shielded note that matures 240 blocks later. The chain shows the jobs of one merger and what it earned, but not who it is.
+collects credits for 240 blocks. Then the slip closes, and its total becomes one
+shielded note that matures 240 blocks later. A block may open at most 128 new slips. The chain shows the jobs of one merger and what it earned, but not who it is.
 
 A node merges only over Tor. Over a clear connection, its peers could link
 its network address to its slip. A merger treats its own
@@ -928,7 +928,7 @@ and the merge share. A signalled upgrade can change them.
     Reorganization limit       & 100 blocks                                                                       \\ \addlinespace[2pt]
     Reward maturity            & 240 blocks                                                                       \\ \addlinespace[2pt]
     Transaction expiry         & At most 240 blocks ahead                                                         \\ \addlinespace[2pt]
-    Anchor window              & The newest block and the 240 blocks below it                                              \\ \addlinespace[2pt]
+    Anchor window              & The newest block and the 240 below it                                              \\ \addlinespace[2pt]
     Upgrade signalling         & 90\% of a 2,880-block period, active 14 periods later                            \\ \addlinespace[2pt]
     Supply cap                 & 27,000,000 CYPHR                                                                  \\ \addlinespace[2pt]
     Full subsidy               & 3.21428571 CYPHR, halving every 4,200,000 blocks                                  \\ \addlinespace[2pt]
@@ -1438,16 +1438,16 @@ bytes (Fig.~\ref{fig:handshake}).
   \begin{tikzpicture}
     \node[head] (d) at (0,0) {Dialer};
     \node[head] (l) at (7.4,0) {Listener};
-    \draw[gray] (d.south) -- (0,-3.3);
-    \draw[gray] (l.south) -- (7.4,-3.3);
+    \draw[gray] (d.south) -- (0,-3.6);
+    \draw[gray] (l.south) -- (7.4,-3.6);
     \draw[arr] (0,-0.75) -- node[above, font=\scriptsize]
     {fresh ML-KEM-1024 key $\mathsf{ek}$, random padding} (7.4,-0.75);
     \draw[arr] (7.4,-1.4) -- node[above, font=\scriptsize] {ciphertext $\mathsf{ct}$, random padding} (0,-1.4);
     \node[box, fill=blue!7, font=\scriptsize, text width=6.6cm] at (3.7,-2.1)
     {Each side derives one ChaCha20-Poly1305 key per direction, a BLAKE3
       hash of the shared secret, the network magic and the whole exchange};
-    \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, semithick] (0,-3.0) --
-    node[above, font=\scriptsize] {every write: sealed length, then sealed bytes} (7.4,-3.0);
+    \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, semithick] (0,-3.25) --
+    node[above, font=\scriptsize] {every write: sealed length, then sealed bytes} (7.4,-3.25);
   \end{tikzpicture}
   \caption{The encrypted transport handshake. The dialer makes a fresh key
     for every connection.}
@@ -1766,10 +1766,11 @@ An upgrade can replace any of its algorithms.
 Every address and note already holds the backup that lets its owner follow. Merged proofs and small home nodes can later raise the number of
 shielded payments and lower the cost of a node. Each of them stays off until measurements show that it is ready.
 
-% Balances the two columns of the last page: a column break before this
-% reference.
-\IEEEtriggeratref{47}
 \bibliographystyle{IEEEtran}
-{\raggedright\bibliography{references}}
+% Fewer lines come first, so a link may break, but only after a slash or a
+% hyphen, never inside https:// or before the end of a file name.
+{\renewcommand{\IEEEbibitemsep}{-0.4pt plus 0.5pt}\raggedright\linepenalty=2000\mathchardef\UrlBreakPenalty=0
+\def\UrlBreaks{\do\/\do\-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do\:}
+\bibliography{references}}
 
 \end{document}
