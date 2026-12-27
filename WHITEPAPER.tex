@@ -676,14 +676,13 @@ cover a weakness in Poseidon2. Nor does it cover a missing constraint in a circu
 The halving is a generic estimate, not a proof for this protocol. Plonky3
 itself is still a release candidate.
 
-The proof of a shielded transaction measures about 0.7~MB. On eight cores, it takes about
-one second and 0.7~GB of memory to make. A larger blowup factor would
+The proof of a shielded transaction measured about 0.7~MB. On the eight cores of an
+Apple M1 Pro, it took about 1.5 seconds and 0.7~GB of memory to make. A larger blowup factor would
 shrink it but slow the wallet. The proof of a shield is a little smaller, and so is that of a
 re-key.
 
-The longer trapdoor adds no row and no column to any circuit.
-These sizes should therefore stay the same
-\MEASURE{proof sizes and proving times of a send, a shield and a batch with the six-element trapdoor}. The verifier refuses any proof larger than 1~MiB, decodes it strictly
+These values come from the earlier note format, with a shorter trapdoor. The longer trapdoor adds no row and no column to any circuit,
+so the sizes and times should stay the same (calculated). They are not measured again yet. The verifier refuses any proof larger than 1~MiB, decodes it strictly
 and requires its bytes to re-encode identically.
 
 \begin{table}[!t]
@@ -830,8 +829,9 @@ hiding mode, because each wallet proof already hides its data and is public
 anyway. Each network pins the root of its merge keys in its rules, and every
 merge proof is checked against that root.
 
-A merge proof is about 3.4~MB, whatever the number of transactions under
-it \MEASURE{merge proof size, proving time and memory on three machines}.
+A merge proof measured about 3.4~MB, whatever the number of transactions under
+it. This value comes from one machine and the earlier note format. The size,
+time and memory of merge proofs on three machines are not measured yet.
 One proof covers up to 64 groups, or 512 shielded transactions, and a block
 carries at most one such bundle. The transactions under a bundle carry no
 proofs of their own. Each of them then takes about 4.8~KB, as a transparent
@@ -1433,16 +1433,16 @@ cannot bound the permanent growth, because a miner filling its own blocks
 pays the fees to itself.
 
 A block may therefore create at most 384 shielded outputs, enough for six
-64-note batches. It also bounds the work of wallets. An upgrade can raise
-the cap once measurements on real machines allow
-\MEASURE{output cap at launch}. A block may also add at most 350,000 bytes
+64-note batches. It also bounds the work of wallets. This cap is a field of
+the rule set. An upgrade can raise it after measurements on real machines
+show that nodes and wallets can do more. A block may also add at most 350,000 bytes
 of new account state, about 1~GB a day. A new account counts 256 bytes and a
 registered key its length.
 
 A block may also write at most 8,000 accounts. A full block of
 250-recipient batches would otherwise make a slow computer spend many seconds updating
 the state tree. At the cap, the worst block still applies within about
-five seconds on a small machine.
+five seconds on a small machine (calculated from a measurement on an Apple M1 Pro).
 
 \section{Network}
 \label{sec:p2p}
@@ -1648,8 +1648,10 @@ the two commitments of each output and the value of each public payout.
 A wallet that was away longer than the window fetches the missing bodies from
 other nodes, and an archive node holds them all. A whole body is bound to its
 header by the Merkle root and the work. A node therefore cannot change a note
-to hide a payment. An archive node also serves the block explorer
-\MEASURE{disk use of a home node, a mining node and an archive node}.
+to hide a payment. An archive node also serves the block explorer.
+The chain data of a node stays inside the limit that its user sets, 20~GB,
+40~GB or every block. The real disk use of a home node, a mining node and an
+archive node is not measured yet.
 
 % OWNER READ: small home nodes.
 \subsection{Small Home Nodes}
@@ -1671,7 +1673,9 @@ block, then takes the bodies one at a time, so its memory stays bounded. After
 that it follows the chain with the most work by pages of headers, and it
 checks each header as a node that syncs from the genesis block. A block
 alone, without its work, never moves it to another branch. A deep reorganization halts it, as it halts a
-full node. It needs one honest peer that sends witnesses, but a dishonest peer
+full node. When the node checks a branch below its tip, it keeps one look
+for each peer. The headers from one peer therefore never change the check of
+a branch from another peer. It needs one honest peer that sends witnesses, but a dishonest peer
 can only delay it and cannot make it take an invalid block.
 
 The small mode is built. In this release it runs only on the development
