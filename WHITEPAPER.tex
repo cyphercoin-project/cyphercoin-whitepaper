@@ -185,7 +185,7 @@ Table~\ref{tab:primitives} lists the main primitives of the protocol and
 the security level each one targets.
 
 \begin{table}[!t]
-  \caption{Cryptographic Primitives}
+  \caption{Cryptographic Primitives and the Level Each Targets}
   \label{tab:primitives}
   \centering
   \footnotesize
@@ -193,13 +193,13 @@ the security level each one targets.
     \toprule
     Use                        & Primitive                        & Target level                           \\
     \midrule
-    Signatures                 & ML-DSA-87 \cite{fips204}         & NIST category~5                        \\
-    Backup signatures (off)    & SLH-DSA-SHAKE-256s \cite{fips205} & NIST category~5                       \\
-    Note sealing, key exchange & ML-KEM-1024 \cite{fips203}       & NIST category~5                        \\
-    Symmetric encryption       & ChaCha20-Poly1305 \cite{chacha20poly1305} & 256-bit key, 128-bit under Grover \\
-    Chain hash                 & SHA3-384 \cite{fips202}          & Collision 192-bit, 128-bit quantum     \\
-    Other hashing              & BLAKE3 \cite{blake3}             & 256-bit output, 128-bit security target \\
-    Hashing inside proofs      & Poseidon2-384 \cite{poseidon2}   & Collision 192-bit, 128-bit quantum     \\
+    Signatures                 & ML-DSA-87 \cite{fips204}         & NIST category~5                        \\ \addlinespace[2pt]
+    Backup signatures (off)    & SLH-DSA-SHAKE-256s \cite{fips205} & NIST category~5                       \\ \addlinespace[2pt]
+    Note sealing, key exchange & ML-KEM-1024 \cite{fips203}       & NIST category~5                        \\ \addlinespace[2pt]
+    Symmetric encryption       & ChaCha20-Poly1305 \cite{chacha20poly1305} & 256-bit key, 128-bit under Grover \\ \addlinespace[2pt]
+    Chain hash                 & SHA3-384 \cite{fips202}          & Collision 192-bit, 128-bit quantum     \\ \addlinespace[2pt]
+    Other hashing              & BLAKE3 \cite{blake3}             & 256-bit output, 128-bit security target \\ \addlinespace[2pt]
+    Hashing inside proofs      & Poseidon2-384 \cite{poseidon2}   & Collision 192-bit, 128-bit quantum     \\ \addlinespace[2pt]
     Zero-knowledge proofs      & Plonky3 STARK \cite{plonky3}     & Proven 256-bit, counted as 128-bit quantum \\
     \bottomrule
   \end{tabular}
@@ -267,15 +267,15 @@ human-readable prefix is \texttt{cyph} on mainnet, \texttt{tcyph} on testnet and
 
 \begin{figure}[!t]
   \centering
-  \begin{tikzpicture}[node distance=1.0cm]
-    \node[box, text width=1.1cm] (pk) {Key and $C$\\2,640~B};
-    \node[box, text width=0.8cm, right=of pk] (h) {Hash\\32~B};
-    \node[box, text width=1.0cm, right=of h] (pl) {Payload\\33~B};
-    \node[box, fill=blue!7, text width=1.35cm, right=of pl] (ad) {Address\\64 characters};
-    \draw[arr] (pk) -- node[above, font=\tiny] {BLAKE3} (h);
-    \draw[arr] (h) -- node[above, font=\tiny] {$[s]\,\|$} (pl);
-    \draw[arr] (pl) -- node[above, font=\tiny] {Bech32m} (ad);
-    \node[below=0.12cm of ad, font=\tiny\ttfamily] {cyph1q\ldots};
+  \begin{tikzpicture}[node distance=1.2cm, every label/.style={inner sep=1pt}]
+    \node[box, text width=1.2cm] (pk) {Key and $C$\\2,640~B};
+    \node[box, text width=0.65cm, right=1.4cm of pk] (h) {Hash\\32~B};
+    \node[box, text width=0.9cm, right=0.8cm of h] (pl) {Payload\\33~B};
+    \node[box, fill=blue!7, text width=1.5cm, right=1.4cm of pl] (ad) {Address\\64 characters};
+    \draw[arr] (pk) -- node[above, inner sep=1.5pt, font=\scriptsize] {BLAKE3} (h);
+    \draw[arr] (h) -- node[above, font=\scriptsize] {$[s]\,\|$} (pl);
+    \draw[arr] (pl) -- node[above, inner sep=1.5pt, font=\scriptsize] {Bech32m} (ad);
+    \node[below=0.12cm of ad, font=\scriptsize\ttfamily] {cyph1q\ldots};
   \end{tikzpicture}
   \caption{Address derivation. The hash covers the public key and the
     backup commitment $C$. The scheme byte $s$ names the signature scheme,
@@ -319,17 +319,17 @@ CypherCoin keeps a registry for four kinds of algorithm, each with a
 one-byte identifier (Table~\ref{tab:registry}). Nodes read the sizes and the verifier of each scheme from it.
 
 \begin{table}[!t]
-  \caption{The Scheme Registry}
+  \caption{The Scheme Registry, With the Identifier and State of Each Scheme}
   \label{tab:registry}
   \centering
   \footnotesize
-  \begin{tabular}{@{}L{1.2cm}L{1.75cm}L{2.45cm}L{1.6cm}@{}}
+  \begin{tabular}{@{}L{1.15cm}L{1.55cm}L{2.35cm}L{2.45cm}@{}}
     \toprule
     Kind         & Named by                      & In use                                & Off or reserved                \\
     \midrule
-    Signature    & Scheme byte of the address          & 0: ML-DSA-87                          & 1: SLH-DSA-SHAKE-256s, off     \\
-    Note sealing & First byte of the sealed note & 5: one ML-KEM-1024 box per note; 4: the pair form & 1 to 3: retired \\
-    Proof system & Proof-system field            & 6: Plonky3 STARK over Poseidon2-384    & 1 to 5: earlier formats; 12: recovery proof, off; 10 and 11: refused \\
+    Signature    & Scheme byte of the address          & 0: ML-DSA-87                          & 1: SLH-DSA-SHAKE-256s, off     \\ \addlinespace[2pt]
+    Note sealing & First byte of the sealed note & 5: one ML-KEM-1024 box per note; 4: the pair form & 1 to 3: retired \\ \addlinespace[2pt]
+    Proof system & Proof-system field            & 6: Plonky3 STARK over Poseidon2-384    & 1 to 5: earlier formats; 12: recovery proof, off; 10 and 11: refused \\ \addlinespace[2pt]
     Chain hash   & Block version, branch id      & 2: SHA3-384                           & 1: BLAKE3-256                  \\
     \bottomrule
   \end{tabular}
@@ -358,12 +358,12 @@ under two schemes.
 
 \begin{figure}[!t]
   \centering
-  \begin{tikzpicture}[node distance=0.95cm]
-    \node[box, text width=1.85cm] (r) {Registered\\[1pt]{\tiny verifiable, not yet allowed}};
-    \node[box, fill=blue!7, text width=1.85cm, right=of r] (a) {Allowed\\[1pt]{\tiny new keys and transactions}};
-    \node[box, text width=1.85cm, right=of a] (x) {Retired\\[1pt]{\tiny old blocks still verify}};
-    \draw[arr] (r) -- node[above, font=\tiny] {upgrade} (a);
-    \draw[arr] (a) -- node[above, font=\tiny] {upgrade} (x);
+  \begin{tikzpicture}[node distance=1.05cm]
+    \node[box, text width=1.95cm] (r) {Registered\\[1pt]{\scriptsize verifiable, not yet allowed}};
+    \node[box, fill=blue!7, text width=1.95cm, right=of r] (a) {Allowed\\[1pt]{\scriptsize new keys and transactions}};
+    \node[box, text width=1.95cm, right=of a] (x) {Retired\\[1pt]{\scriptsize old blocks still verify}};
+    \draw[arr] (r) -- node[above, font=\scriptsize] {upgrade} (a);
+    \draw[arr] (a) -- node[above, font=\scriptsize] {upgrade} (x);
   \end{tikzpicture}
   \caption{The life of a scheme. A release ships the verifier first, an
     upgrade then allows the scheme, and a later upgrade may retire it.}
@@ -624,7 +624,7 @@ makes public. One composed proof covers five statements.
     \foreach \n in {p1,p2,p3,p4}
     \draw[arr] (\n.west -| stark.east) -- (\n.west);
     \draw[arr] (n4.south) |- (sealed.west);
-    \draw[arr] (sealed.east) -- node[above, font=\tiny] {hashed into} (p5.west);
+    \draw[arr] (sealed.east) -- node[above, font=\scriptsize] {hashed into} (p5.west);
   \end{tikzpicture}
   \caption{A shielded transaction. The prover's inputs on the left stay
     private. The composed STARK proves the five statements and exposes only the public statement on the right. The second commitment $\mathsf{cm2}$ of each new note serves recovery. The binding covers the sealed notes, so
@@ -656,7 +656,7 @@ We measured these values with the earlier note format and its shorter trapdoor. 
 and requires its bytes to re-encode identically.
 
 \begin{table}[!t]
-  \caption{STARK Parameters}
+  \caption{STARK Parameters of the Shielded Proofs}
   \label{tab:stark}
   \centering
   \begin{tabular}{ll}
@@ -893,7 +893,7 @@ transactions with two new notes each, in 23 full groups. Five full batches of
   \label{tab:speed}
   \centering
   \footnotesize
-  \begin{tabular}{@{}L{3.2cm}L{2.2cm}L{2.2cm}@{}}
+  \begin{tabular}{@{}L{4.0cm}L{1.8cm}L{1.8cm}@{}}
     \toprule
     Blocks hold                         & Shielded            & Transparent \\
     \midrule
@@ -916,32 +916,32 @@ and the merge share. A signalled upgrade can change them.
   \label{tab:params}
   \centering
   \footnotesize
-  \begin{tabular}{@{}L{3.0cm}L{5.0cm}@{}}
+  \begin{tabular}{@{}L{3.2cm}L{5.0cm}@{}}
     \toprule
     Parameter                  & Value                                                                            \\
     \midrule
-    Chain hash                 & SHA3-384                                                                         \\
-    Target block time          & 30~s, or 2,880 blocks a day                                                      \\
-    Difficulty                 & Linearly weighted moving average (LWMA) over 60 blocks, at least~2                                                  \\
-    RandomX seed epoch         & 8,192 blocks                                                                     \\
-    Timestamp                  & At least the median of 11 blocks, at most 300~s below the parent and 300~s ahead \\
-    Reorganization limit       & 100 blocks                                                                       \\
-    Reward maturity            & 240 blocks                                                                       \\
-    Transaction expiry         & At most 240 blocks ahead                                                         \\
-    Anchor window              & The newest block and the 240 blocks below it                                              \\
-    Upgrade signalling         & 90\% of a 2,880-block period, active 14 periods later                            \\
-    Supply cap                 & 27,000,000 CYPHR                                                                  \\
-    Full subsidy               & 3.21428571 CYPHR, halving every 4,200,000 blocks                                  \\
-    Slow start                 & 86,400 blocks                                                                    \\
-    Block budget               & 8~MB of encoded bytes \\
-    Transparent share          & At most 3~MB, the coinbase included                                              \\
-    Single-proof share         & At most 5~MB                                                                     \\
-    Price floor                & 0.001~CYPHR for a simple transaction                                             \\
-    Price window               & The current block and the 3 below it                                             \\
-    Single proofs per block    & At most 16                                                                       \\
-    Merge share                & 25\% of the fees of merged transactions, merging off at launch                   \\
-    Shielded outputs per block & At most 384                                                                      \\
-    New state per block        & At most 350,000 bytes                                                            \\
+    Chain hash                 & SHA3-384                                                                         \\ \addlinespace[2pt]
+    Target block time          & 30~s, or 2,880 blocks a day                                                      \\ \addlinespace[2pt]
+    Difficulty                 & Linearly weighted moving average (LWMA) over 60 blocks, at least~2                                                  \\ \addlinespace[2pt]
+    RandomX seed epoch         & 8,192 blocks                                                                     \\ \addlinespace[2pt]
+    Timestamp                  & At least the median of 11 blocks, at most 300~s below the parent and 300~s ahead \\ \addlinespace[2pt]
+    Reorganization limit       & 100 blocks                                                                       \\ \addlinespace[2pt]
+    Reward maturity            & 240 blocks                                                                       \\ \addlinespace[2pt]
+    Transaction expiry         & At most 240 blocks ahead                                                         \\ \addlinespace[2pt]
+    Anchor window              & The newest block and the 240 blocks below it                                              \\ \addlinespace[2pt]
+    Upgrade signalling         & 90\% of a 2,880-block period, active 14 periods later                            \\ \addlinespace[2pt]
+    Supply cap                 & 27,000,000 CYPHR                                                                  \\ \addlinespace[2pt]
+    Full subsidy               & 3.21428571 CYPHR, halving every 4,200,000 blocks                                  \\ \addlinespace[2pt]
+    Slow start                 & 86,400 blocks                                                                    \\ \addlinespace[2pt]
+    Block budget               & 8~MB of encoded bytes \\ \addlinespace[2pt]
+    Transparent share          & At most 3~MB, the coinbase included                                              \\ \addlinespace[2pt]
+    Single-proof share         & At most 5~MB                                                                     \\ \addlinespace[2pt]
+    Price floor                & 0.001~CYPHR for a simple transaction                                             \\ \addlinespace[2pt]
+    Price window               & The current block and the 3 below it                                             \\ \addlinespace[2pt]
+    Single proofs per block    & At most 16                                                                       \\ \addlinespace[2pt]
+    Merge share                & 25\% of the fees of merged transactions, merging off at launch                   \\ \addlinespace[2pt]
+    Shielded outputs per block & At most 384                                                                      \\ \addlinespace[2pt]
+    New state per block        & At most 350,000 bytes                                                            \\ \addlinespace[2pt]
     Account writes per block   & At most 8,000                                                                    \\
     \bottomrule
   \end{tabular}
@@ -982,7 +982,7 @@ in the header holds a fixed placeholder.
 \begin{figure}[!t]
   \centering
   \begin{tikzpicture}
-    \node[box, text width=7.75cm, font=\tiny] (hdr) {\textbf{\scriptsize Header}\\[2pt]
+    \node[box, text width=8.2cm, font=\scriptsize] (hdr) {\textbf{Header}\\[2pt]
       \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
         Version       & Proofs root      \\
         Height        & Nonce            \\
@@ -992,12 +992,12 @@ in the header holds a fixed placeholder.
         Receipts root & Upgrade signals  \\
         State root    & New-state bytes  \\
       \end{tabular}};
-    \node[box, anchor=north west, minimum width=3.0cm, text width=2.8cm,
-    minimum height=1.15cm] (b) at ($(hdr.south west)+(0,-0.2)$)
-    {\textbf{Body}\\{\tiny coinbase and transactions, without proofs}};
-    \node[box, fill=blue!7, anchor=north west, minimum width=4.92cm,
-    text width=4.7cm, minimum height=1.15cm] (ps) at (b.north east)
-    {\textbf{Proof section}\\{\tiny single proofs and at most one bundle}};
+    \node[box, anchor=north west, minimum width=3.2cm, text width=3.0cm,
+    minimum height=1.25cm] (b) at ($(hdr.south west)+(0,-0.2)$)
+    {\textbf{Body}\\{\scriptsize coinbase and transactions, without proofs}};
+    \node[box, fill=blue!7, anchor=north west, minimum width=5.17cm,
+    text width=4.95cm, minimum height=1.25cm] (ps) at (b.north east)
+    {\textbf{Proof section}\\{\scriptsize single proofs and at most one bundle}};
   \end{tikzpicture}
   \caption{A block. The header fields are hashed down the left column, then
     down the right one. The proofs root commits to the proof section, and the
@@ -1145,17 +1145,17 @@ its operator and keeps running unless the operator chose to halt.
 
 \begin{figure}[!t]
   \centering
-  \begin{tikzpicture}[node distance=0.8cm, st/.style={box, text width=1.2cm,
+  \begin{tikzpicture}[node distance=0.95cm, st/.style={box, text width=1.15cm,
           minimum height=0.6cm}]
     \node[st] (d) {Defined};
     \node[st, right=of d] (s) {Started};
     \node[st, right=of s] (l) {Locked in};
     \node[st, fill=blue!7, right=of l] (a) {Active};
     \node[st, below=0.55cm of s] (f) {Failed};
-    \draw[arr] (d) -- node[above, font=\tiny, align=center] {start\\height} (s);
-    \draw[arr] (s) -- node[above, font=\tiny, align=center] {90\% of\\a period} (l);
-    \draw[arr] (l) -- node[above, font=\tiny, align=center] {14\\periods} (a);
-    \draw[arr] (s) -- node[right, font=\tiny] {deadline} (f);
+    \draw[arr] (d) -- node[above, font=\scriptsize, align=center] {start\\height} (s);
+    \draw[arr] (s) -- node[above, font=\scriptsize, align=center] {90\% of\\a period} (l);
+    \draw[arr] (l) -- node[above, font=\scriptsize, align=center] {14\\periods} (a);
+    \draw[arr] (s) -- node[right, font=\scriptsize] {deadline} (f);
   \end{tikzpicture}
   \caption{States of a signalled upgrade. A period is 2,880 blocks, one day.}
   \label{fig:upgrade}
@@ -1225,7 +1225,7 @@ Figure~\ref{fig:supply} shows the resulting supply over the first 40 years.
           (20,26.155) (24,26.578) (28,26.789) (32,26.895) (36,26.947)
           (40,26.974)};
       \addplot[densely dashed, gray] coordinates {(0,27) (40,27)};
-      \node[font=\tiny, anchor=north east] at (axis cs:40,26.6) {cap of 27 million};
+      \node[font=\scriptsize, anchor=north east] at (axis cs:40,26.6) {cap of 27 million};
     \end{axis}
   \end{tikzpicture}
   \caption{Supply over the first 40 years, summed exactly from the subsidy
@@ -1304,7 +1304,7 @@ but they weigh in full against the block budget. A re-key by backup proof
 pays one action for each 2,640 bytes of its proof.
 
 \begin{table}[!t]
-  \caption{Actions of Each Transaction}
+  \caption{Actions That Each Kind of Transaction Pays}
   \label{tab:actions}
   \centering
   \footnotesize
@@ -1357,7 +1357,7 @@ Figure~\ref{fig:basefee} plots the step.
         grid=major, grid style={gray!20}]
       \addplot[thick, blue!60!black] coordinates {(0,0.875) (0.9,1) (1,1.125)};
       \addplot[densely dashed, gray] coordinates {(0.9,0.85) (0.9,1.15)};
-      \node[font=\tiny, anchor=south east] at (axis cs:0.9,0.86) {target $T$};
+      \node[font=\scriptsize, anchor=south east] at (axis cs:0.9,0.86) {target $T$};
     \end{axis}
   \end{tikzpicture}
   \caption{The step of the price per action against block fullness. The
@@ -1437,17 +1437,17 @@ bytes (Fig.~\ref{fig:handshake}).
   \centering
   \begin{tikzpicture}
     \node[head] (d) at (0,0) {Dialer};
-    \node[head] (l) at (6.4,0) {Listener};
+    \node[head] (l) at (7.4,0) {Listener};
     \draw[gray] (d.south) -- (0,-3.3);
-    \draw[gray] (l.south) -- (6.4,-3.3);
-    \draw[arr] (0,-0.75) -- node[above, font=\tiny]
-    {fresh ML-KEM-1024 key $\mathsf{ek}$, random padding} (6.4,-0.75);
-    \draw[arr] (6.4,-1.4) -- node[above, font=\tiny] {ciphertext $\mathsf{ct}$, random padding} (0,-1.4);
-    \node[box, fill=blue!7, font=\tiny, text width=5.6cm] at (3.2,-2.1)
+    \draw[gray] (l.south) -- (7.4,-3.3);
+    \draw[arr] (0,-0.75) -- node[above, font=\scriptsize]
+    {fresh ML-KEM-1024 key $\mathsf{ek}$, random padding} (7.4,-0.75);
+    \draw[arr] (7.4,-1.4) -- node[above, font=\scriptsize] {ciphertext $\mathsf{ct}$, random padding} (0,-1.4);
+    \node[box, fill=blue!7, font=\scriptsize, text width=6.6cm] at (3.7,-2.1)
     {Each side derives one ChaCha20-Poly1305 key per direction, a BLAKE3
       hash of the shared secret, the network magic and the whole exchange};
     \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, semithick] (0,-3.0) --
-    node[above, font=\tiny] {every write: sealed length, then sealed bytes} (6.4,-3.0);
+    node[above, font=\scriptsize] {every write: sealed length, then sealed bytes} (7.4,-3.0);
   \end{tikzpicture}
   \caption{The encrypted transport handshake. The dialer makes a fresh key
     for every connection.}
@@ -1577,9 +1577,9 @@ Figure~\ref{fig:prune} shows an example.
 
 \begin{figure}[!t]
   \centering
-  \begin{tikzpicture}[x=0.41cm]
+  \begin{tikzpicture}[x=0.385cm]
     \foreach \row/\lvl/\mod/\res in {0/2/4/1, 1/3/8/5} {
-        \node[font=\tiny, anchor=east] at (-0.2,-\row*0.55) {Level \lvl};
+        \node[font=\scriptsize, anchor=east] at (-0.2,-\row*0.55) {Level \lvl};
         \foreach \i in {0,...,15} {
             \pgfmathtruncatemacro{\keep}{mod(\i,\mod)==\res}
             \ifnum\keep=1 \def\shade{blue!45}\else\def\shade{white}\fi
@@ -1587,8 +1587,8 @@ Figure~\ref{fig:prune} shows an example.
           }
       }
     \draw[fill=blue!45] (16.4,-0.75) rectangle (19.4,0.2);
-    \node[font=\tiny, align=center] at (17.9,-0.27) {newest\\blocks};
-    \draw[arr] (0,0.45) -- node[above, font=\tiny] {older spans of 1,024 blocks, $i = 0, 1, \ldots, 15$} (15.9,0.45);
+    \node[font=\scriptsize, align=center] at (17.9,-0.27) {newest\\blocks};
+    \draw[arr] (0,0.45) -- node[above, font=\scriptsize] {older spans of 1,024 blocks, $i = 0, 1, \ldots, 15$} (15.9,0.45);
   \end{tikzpicture}
   \caption{The shared history of a node with stripe $s = 5$. Shaded spans
     are kept. At level~2 the node keeps every span with $i \equiv 1
@@ -1688,8 +1688,8 @@ The desktop application bundles the node, a wallet, a miner and a swap
 screen. Releases are built in a pinned container, a build system with fixed versions of every tool. Separate computers can therefore get byte-identical files.
 Each builder key signs the checksums with ML-DSA-87, and a release is
 announced only once at least two builder keys have signed it. On testnet, one person
-can hold both keys. An update of the desktop application must also carry the
-signatures of two pinned builder keys.
+can hold both keys. A desktop update must also carry the signatures of two pinned
+builder keys.
 
 \section{Security Model}
 \label{sec:security}
@@ -1698,7 +1698,7 @@ Table~\ref{tab:threats} lists each attack the design addresses and its
 defence. The design also has costs and known limits.
 
 \begin{table}[!t]
-  \caption{Attacks and Defences}
+  \caption{Attacks and the Defence Against Each}
   \label{tab:threats}
   \centering
   \footnotesize
@@ -1706,23 +1706,23 @@ defence. The design also has costs and known limits.
     \toprule
     Attack                               & Defence                                                                    \\
     \midrule
-    Quantum forgery of a signature       & ML-DSA-87 on every signed transaction, no classical fallback               \\
-    Later decryption of notes or traffic & ML-KEM-1024 for every sealed note and every connection                     \\
-    Two keys behind one address          & 256-bit address hash, about $2^{85}$ quantum steps                         \\
-    Forged shielded proof                & STARK with a proven soundness of at least 256 bits, counted as 128 bits against a quantum attacker, merge proofs too; each block checks the supply \\
-    Two notes with one commitment        & 384-bit trapdoor from a unique origin, about $2^{128}$ quantum steps; a repeat is one note \\
-    Faulty payment                        & The receiver derives the trapdoor from the seed and the origin on the chain; a second origin for one trapdoor costs about $2^{128}$ quantum steps (calculated) \\
-    Shield origin used twice             & Each $S$ comes only once on a chain, also within the replay window \\
-    Theft of merge pay                   & The payout slip is bound in the merge proof                                \\
-    One bad member in a bundle           & The member is void, and the rest of the bundle stays valid                 \\
-    Break of ML-DSA-87                   & Re-key by a backup proof; SLH-DSA registered, off                     \\
-    Break of Poseidon2                   & SHA3-384 commitment $\mathsf{cm2}$ on every note; recovery claims built, off \\
-    Double spend                         & Proof-of-work; final after 102 confirmations                               \\
-    Majority hashrate                    & Reorganization limit and halt, minimum work a release can pin, 240-block maturity      \\
-    Inflation                            & Transparent balances plus the shielded pool equal the counted subsidy      \\
-    Spam and state growth                & One block budget with two shares; at most 384 outputs, 350,000 new-state bytes and 8,000 account writes a block \\
-    Denial of service                    & Bounded decoding; signatures and proofs checked after cheap rules          \\
-    Eclipse                              & Anchors, feelers, block-relay-only peers, caps per network group           \\
+    Quantum forgery of a signature       & ML-DSA-87 on every signed transaction, no classical fallback               \\ \addlinespace[2pt]
+    Later decryption of notes or traffic & ML-KEM-1024 for every sealed note and every connection                     \\ \addlinespace[2pt]
+    Two keys behind one address          & 256-bit address hash, about $2^{85}$ quantum steps                         \\ \addlinespace[2pt]
+    Forged shielded proof                & STARK with a proven soundness of at least 256 bits, counted as 128 bits against a quantum attacker, merge proofs too; each block checks the supply \\ \addlinespace[2pt]
+    Two notes with one commitment        & 384-bit trapdoor from a unique origin, about $2^{128}$ quantum steps; a repeat is one note \\ \addlinespace[2pt]
+    Faulty payment                        & The receiver derives the trapdoor from the seed and the origin on the chain; a second origin for one trapdoor costs about $2^{128}$ quantum steps (calculated) \\ \addlinespace[2pt]
+    Shield origin used twice             & Each $S$ comes only once on a chain, also within the replay window \\ \addlinespace[2pt]
+    Theft of merge pay                   & The payout slip is bound in the merge proof                                \\ \addlinespace[2pt]
+    One bad member in a bundle           & The member is void, and the rest of the bundle stays valid                 \\ \addlinespace[2pt]
+    Break of ML-DSA-87                   & Re-key by a backup proof; SLH-DSA registered, off                     \\ \addlinespace[2pt]
+    Break of Poseidon2                   & SHA3-384 commitment $\mathsf{cm2}$ on every note; recovery claims built, off \\ \addlinespace[2pt]
+    Double spend                         & Proof-of-work; final after 102 confirmations                               \\ \addlinespace[2pt]
+    Majority hashrate                    & Reorganization limit and halt, minimum work a release can pin, 240-block maturity      \\ \addlinespace[2pt]
+    Inflation                            & Transparent balances plus the shielded pool equal the counted subsidy      \\ \addlinespace[2pt]
+    Spam and state growth                & One block budget with two shares; at most 384 outputs, 350,000 new-state bytes and 8,000 account writes a block \\ \addlinespace[2pt]
+    Denial of service                    & Bounded decoding; signatures and proofs checked after cheap rules          \\ \addlinespace[2pt]
+    Eclipse                              & Anchors, feelers, block-relay-only peers, caps per network group           \\ \addlinespace[2pt]
     Cheap halt of nodes & A halt needs a branch with proven greater work                             \\
     \bottomrule
   \end{tabular}
@@ -1739,7 +1739,7 @@ Because privacy is optional, each shielded payment hides among fewer others. A s
 transaction are public, and a payout slip shows the jobs of one merger. A
 shield or a withdrawal also shows its transparent address and amount.
 
-A node that serves the scans of a wallet sees the blocks that the wallet reads. The wallet builds the paths of its notes itself, and asks a node for one only when its own are too old. The node then learns which note the wallet spends, so a user should run their own node. Without Tor, peers see a node's network address.
+A node that serves the scans of a wallet sees the blocks that the wallet reads. A node that serves a path learns which note the wallet will spend. A user should therefore run their own node. Without Tor, peers see a node's network address.
 An observer of many links may still guess where a transaction started,
 although cover traffic makes this harder.
 
@@ -1766,7 +1766,10 @@ An upgrade can replace any of its algorithms.
 Every address and note already holds the backup that lets its owner follow. Merged proofs and small home nodes can later raise the number of
 shielded payments and lower the cost of a node. Each of them stays off until measurements show that it is ready.
 
+% Balances the two columns of the last page: a column break before this
+% reference.
+\IEEEtriggeratref{47}
 \bibliographystyle{IEEEtran}
-\bibliography{references}
+{\raggedright\bibliography{references}}
 
 \end{document}
