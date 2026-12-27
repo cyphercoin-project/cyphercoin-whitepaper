@@ -574,7 +574,14 @@ bytes instead of 3,634.
 
 Batches and mining rewards seal each note on its own.
 Wallets find their notes by trying to open every sealed note in each
-block.
+block. To open notes, the wallet uses the ML-KEM-1024 code of the
+libcrux-ml-kem library. Key generation, sealing and the peer connections use
+another ML-KEM library. A scan unpacks each secret key once and wipes it when
+the scan ends. One try of one key on one note took 12.1~microseconds on one
+core of an Apple M1 Pro (measured). A scan of one year at one shielded
+transaction a second with 22 keys then takes about 26~minutes on its eight
+cores (calculated from the measured rate on all cores, for the key step
+alone).
 
 \subsection{The Proof}
 
@@ -761,7 +768,10 @@ always takes at least 1.5~seconds, so the time does not show which place
 opened. The application never shows that a second wallet exists, and nothing
 on the chain links the two wallets. The second wallet starts no swap and no
 miner. It also shows no payment notification, because the operating system
-keeps notifications outside the wallet file. Under force, the owner can open the first
+keeps notifications outside the wallet file. A wallet file with one place
+grows only in steps of 256~KiB, and a file with two places in steps of
+1~MiB or more, so the size of the file does not show the number of payments.
+Under force, the owner can open the first
 wallet and keep the larger part of the funds in the second one.
 
 \subsection{Recovery After a Hash Break}
@@ -841,6 +851,8 @@ price, in the usual way.
 Only full groups of eight stand at the bottom of a bundle. When fewer
 transactions wait, they go into the block with their own proofs or they wait
 for more. No rule asks for a bundle, so no block ever waits for a merge.
+If the check of a bundle fails, every node refuses the whole block. No block
+waits in a state between valid and invalid.
 
 % OWNER READ
 \subsection{Pay for Merging}
@@ -1295,7 +1307,8 @@ and the fixed block budget bounds it.
 
 \subsection{One Block Budget}
 
-Each block has one budget of wire bytes for its body and its proofs. Inside
+Each block has one budget of wire bytes for its body and its proofs. Each
+transaction counts its exact encoded bytes. Inside
 that budget, two shares stop either kind of transaction from shutting out the
 other. A shielded transaction with its own proof weighs about 140 times as
 much as a transparent one, but it pays for the same two actions. Without a
@@ -1653,7 +1666,11 @@ proves, such as the frontiers of both note trees.
 
 A small node needs no list of all note commitments, because a repeated
 commitment is only a second leaf of the same note. It starts only from the
-snapshot that its release pins. A deep reorganization halts it, as it halts a
+snapshot that its release pins. It checks the headers back from that pinned
+block, then takes the bodies one at a time, so its memory stays bounded. After
+that it follows the chain with the most work by pages of headers, and it
+checks each header as a node that syncs from the genesis block. A block
+alone, without its work, never moves it to another branch. A deep reorganization halts it, as it halts a
 full node. It needs one honest peer that sends witnesses, but a dishonest peer
 can only delay it and cannot make it take an invalid block.
 
