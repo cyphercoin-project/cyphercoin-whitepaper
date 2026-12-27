@@ -492,7 +492,9 @@ about an hour and can be built again safely.
 
 % zcashspec: Sec. 3.2 (notes), 3.2.2 (note commitments), 3.2.3 (nullifiers).
 Shielded value lives in notes \cite{zcashspec}. A note holds a value $v$, a spend address $a$ and a
-random trapdoor $r$, which take one, six and six field elements. The note commitment
+random trapdoor $r$, which take one, six and six field elements. The trapdoor
+(the note's \emph{rcm}) is the random number that hides the note. Its six
+elements hold 384 bits. The note commitment
 has two levels of 48-byte Poseidon2 hashes. The inner hash binds the
 address and the first four elements of the trapdoor. The outer hash binds the inner
 hash, the value and the last two elements. A node can therefore compute the
@@ -832,8 +834,10 @@ merge proof is checked against that root.
 A merge proof measured about 3.4~MB, whatever the number of transactions under
 it. This value comes from one machine and the earlier note format. The size,
 time and memory of merge proofs on three machines are not measured yet.
-One proof covers up to 64 groups, or 512 shielded transactions, and a block
-carries at most one such bundle. The transactions under a bundle carry no
+The rules let the tree of one bundle hold up to 64 groups of eight, or 512
+shielded transactions, and a block carries at most one such bundle. Today the
+cap of 384 shielded outputs in a block is the lower limit: a bundle can take
+at most 192 transactions with two new notes each. The transactions under a bundle carry no
 proofs of their own. Each of them then takes about 4.8~KB, as a transparent
 transaction does.
 
@@ -911,8 +915,9 @@ second. All its values are calculated from the consensus caps, not measured
 on a network. Without merging, the single-proof share of 5~MB holds seven
 shielded transactions of about 0.7~MB each. Beside them, the transparent
 share of 3~MB holds about 605 transparent transactions. With merging, the cap
-of 384 shielded outputs sets the limit. A bundle can then cover 192
-transactions with two new notes each. Six full batches of 64 notes pay 378
+of 384 shielded outputs sets the limit, not the 512 transactions that a
+bundle's tree can hold. A bundle can then cover 192 transactions with two new
+notes each. Six full batches of 64 notes pay 378
 receivers in one block instead, about 12.6 payments a second (calculated).
 
 \begin{table}[!t]
@@ -981,7 +986,9 @@ Merkle root is a BLAKE3 hash of a message. The message holds the quote at
 the top of this paper, the block time, the network, its chain id, the slow
 start, the proof-of-work, the note format and the place of the proofs. On
 mainnet and testnet it ends with a Bitcoin block mined at the launch time.
-The note line reads ``ML-KEM-1024, rcm 384, seed and origin''. A chain with
+The note line reads ``ML-KEM-1024, rcm 384, seed and origin''. It names the
+key encapsulation of sealed notes, the 384-bit trapdoor (rcm), and the
+derivation of that trapdoor from a seed and an origin. A chain with
 other rules for any of these lines therefore differs from its first block.
 The genesis hashes of the public networks are final only when that Bitcoin
 block exists.
@@ -1697,8 +1704,9 @@ spend uses these paths only when their root is still in the anchor window.
 
 A wallet that starts its scan late needs the edge of the tree at a start
 block. Each block at a height that is a multiple of 1,024 is a start block.
-The node asks 2 or 3 peers for the edge at that block and compares the
-answers. At the end of the scan, the edge and every later output must give
+The node that serves the wallet's scan, a small node or a node that started
+from a snapshot, asks 2 or 3 peers for the edge at that block and compares
+their answers. At the end of the scan, the edge and every later output must give
 the root and size of the tree that the node knows.
 
 \subsection{Synchronization}
