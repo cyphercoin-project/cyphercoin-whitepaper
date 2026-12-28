@@ -377,7 +377,7 @@ Miners cannot force a change, because the owner of each node decides which relea
 \label{sec:p2p}
 
 % fips203: KEM flow.
-All connections between nodes are encrypted. Two nodes exchange a fresh key with ML-KEM-1024 and then use ChaCha20-Poly1305. If somebody records the traffic today, a later quantum computer cannot read it.
+All connections between nodes are encrypted. Two nodes exchange a fresh key with ML-KEM-1024 and then use ChaCha20-Poly1305. This protects traffic that somebody records today against a later quantum computer, as long as ML-KEM-1024 holds.
 
 % dandelionpp: Sec. 4. tor: abstract and Sec. 5.
 The network also hides where a payment starts. A node passes its own payment to one peer first, by the Dandelion++ protocol \cite{dandelionpp}, and that peer passes it on. The desktop application can run over Tor, a network that hides the address of a computer \cite{tor}. The node also sends empty messages at random times, with the same sizes as real ones. No message shows an observer of the line whether it carries a payment.
