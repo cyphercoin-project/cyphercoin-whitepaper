@@ -377,7 +377,7 @@ Miners cannot force a change, because the owner of each node decides which relea
 \label{sec:p2p}
 
 % fips203: KEM flow.
-Nodes encrypt every connection. They agree on a new key with ML-KEM-1024 for each connection, so traffic that somebody records today is also protected against a later quantum computer, as long as ML-KEM-1024 holds.
+Nodes encrypt every connection. They agree on a new key with ML-KEM-1024 for each connection. As long as ML-KEM-1024 holds, traffic that somebody records today stays protected against a later quantum computer.
 
 % dandelionpp: Sec. 4. tor: abstract and Sec. 5.
 The network hides where a payment starts. A node first passes its own payment to one other node, and that node passes it on \cite{dandelionpp}. It also sends empty messages of the same size at random times, so an observer does not see which message is a payment. For more protection, the node can run over Tor, a network that hides its address \cite{tor}.
