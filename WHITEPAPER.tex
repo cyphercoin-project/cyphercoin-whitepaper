@@ -364,25 +364,23 @@ The proofs stand beside the transactions, in a part of their own (Fig.~\ref{fig:
 \subsection{Confirmations}
 
 % nakamoto2008: Sec. 11 (table "P < 0.001"). The 102 is MAX_REORG_DEPTH + 2.
-A receiver waits for confirmations, the blocks on top of the block with the payment. Table~\ref{tab:confirm} shows how many keep the chance of a double spend below 0.1\%, by the formula of Nakamoto \cite{nakamoto2008}. A running node never replaces more than 100 blocks. After 102 confirmations, about 51 minutes, a payment is therefore final. A miner with more than half of the hashrate can still replace newer blocks, as in every proof-of-work chain.
+A receiver waits for confirmations, the blocks on top of the block with the payment. Table~\ref{tab:confirm} shows how long to wait until the chance of a double spend is below 0.1\% \cite{nakamoto2008}. The time depends on how much of the mining power an attacker has. A running node never replaces more than 100 blocks. After 102 confirmations, about 51 minutes, a payment is therefore final. A miner with more than half of the hashrate can still replace newer blocks, as in every proof-of-work chain.
 
-\begin{table}[!t]
-  \caption{Confirmations for a Double-Spend Chance Below 0.1\%}
+\begin{table}[!h]
+  \caption{How Long to Wait Until a Payment Is Safe}
   \label{tab:confirm}
   \centering
   \footnotesize
+  \renewcommand{\arraystretch}{1.25}
   \begin{tabular}{@{}lrr@{}}
     \toprule
-    Attacker share $q$ & Confirmations & Time at 30~s \\
+    Attacker's mining power & Blocks & Time         \\
     \midrule
-    10\%               & 5             & 2.5~min      \\
-    20\%               & 11            & 5.5~min      \\
-    30\%               & 24            & 12~min       \\
-    40\%               & 89            & 44.5~min     \\
-    45\%               & 102           & 51~min       \\
+    10\%                    & 5      & 2.5 minutes  \\
+    20\%                    & 11     & 5.5 minutes  \\
+    30\%                    & 24     & 12 minutes   \\
+    40\%                    & 89     & 44.5 minutes \\
     \bottomrule
-    \multicolumn{3}{@{}L{6.2cm}@{}}{\scriptsize At 45\% Nakamoto's count
-    is 340. The reorganization limit caps it at 102.}
   \end{tabular}
 \end{table}
 
