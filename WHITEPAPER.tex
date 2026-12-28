@@ -43,7 +43,7 @@
 \maketitle
 
 \begin{abstract}
-  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a quantum-safe standard. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a proven security of at least 256 bits, or a level of 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. With CypherFold, mining computers merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR, with no premine and no token sale.
+  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a standard built to resist quantum computers. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a proven security of at least 256 bits, or a level of 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. With CypherFold, mining computers merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR, with no premine and no token sale.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -244,7 +244,7 @@ CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides a
 
 \subsection{What Others Can See}
 
-A private payment shows its block and its fee, but nothing about the people or the amount. When an owner moves funds between a public and a private address, the chain shows the public address and the amount of that step. A private batch pays up to 63 receivers with one proof and shows only the size of the batch, 16, 32 or 64 notes.
+A private payment shows its block and its fee. It does not show the sender, the receiver or the amount. When an owner moves funds between a public and a private address, the chain shows the public address and the amount of that step. A private batch pays up to 63 receivers with one proof and shows only the size of the batch, 16, 32 or 64 notes.
 
 % zip316: Deriving Internal Keys (a holder of the external IVK cannot derive
 % the internal IVK).
@@ -300,11 +300,11 @@ Mergers share the work without a leader. Each merger tells the others which paym
 
 A miner never has to wait for a merger. If no merged proof is ready, private payments go into the block with their own proofs. Sometimes a payment becomes invalid after the merge, for example because its note was already spent. The block then marks this payment as void, and all other payments in the merged proof stay valid.
 
-Every node checks the merged proof with a merge key. This key is part of the software, so nobody can replace it with a false one.
+Every node checks the merged proof with a merge key. This key is part of the software, so nobody can send a node a false one.
 
 \subsection{Pay for Merging}
 
-Mergers share 25\% of the fees of the merged payments, and the miner of the block receives 75\%. Each merger gets a part that depends on how many payments its proofs cover. Each proof names the account that gets its pay, so nobody can steal it. A merger collects its pay for 240 blocks and then receives it as one private note. The chain shows what the account earned, but not who owns it. A node merges only over Tor, so its peers cannot link the work to its network address.
+Mergers share 25\% of the fees of the merged payments, and the miner of the block receives 75\%. Each merger gets a part that depends on how many payments its proofs cover. Each proof names the account that gets its pay, so nobody can steal it. A merger collects its pay for 240 blocks and then receives it as one private note. The chain shows what the account earned, but not who owns it. A node merges only over Tor, to hide its network address from its peers.
 
 \section{Mining and Blocks}
 \label{sec:consensus}
@@ -357,7 +357,7 @@ The proofs stand beside the transactions, in a part of their own (Fig.~\ref{fig:
     \draw[arr] (blk.west) -- (prev.east);
     \draw[arr] (next.west) -- (blk.east);
   \end{tikzpicture}
-  \caption{A block and its place in the chain. The header fixes the payments, the proofs and the previous block, so nobody can change them later.}
+  \caption{A block and its place in the chain. The header fixes the payments, the proofs and the previous block, so a later change would need new proof-of-work for this block and all blocks after it.}
   \label{fig:block}
 \end{figure}
 
@@ -377,15 +377,12 @@ Miners cannot force a change, because the owner of each node decides which relea
 \label{sec:p2p}
 
 % fips203: KEM flow.
-All connections between nodes are encrypted. Two nodes exchange a fresh key with ML-KEM-1024 and then use ChaCha20-Poly1305. This protects traffic that somebody records today against a later quantum computer, as long as ML-KEM-1024 holds.
+Nodes encrypt every connection. They agree on a new key with ML-KEM-1024 for each connection, so traffic that somebody records today is also protected against a later quantum computer, as long as ML-KEM-1024 holds.
 
 % dandelionpp: Sec. 4. tor: abstract and Sec. 5.
-The network also hides where a payment starts. A node passes its own payment to one peer first, by the Dandelion++ protocol \cite{dandelionpp}, and that peer passes it on. The desktop application can run over Tor, a network that hides the address of a computer \cite{tor}. The node also sends empty messages at random times, with the same sizes as real ones. No message shows an observer of the line whether it carries a payment.
+The network hides where a payment starts. A node first passes its own payment to one other node, and that node passes it on \cite{dandelionpp}. It also sends empty messages of the same size at random times, so an observer does not see which message is a payment. For more protection, the node can run over Tor, a network that hides its address \cite{tor}.
 
-% bitcoinanchors, bitcoinfeelers, blockrelayonly: Bitcoin Core sources.
-An attacker can try to take all connections of a node and so hide the real chain from it. After a restart, a node therefore first returns to two peers that it knew to be good \cite{bitcoinanchors}. It limits how many peers one address range can supply. Two extra peers send it only blocks, so an attacker cannot easily find them \cite{blockrelayonly}.
-
-An ordinary computer can run a node. The user chooses how much disk it may use, 20~GB, 40~GB or as much as the full chain needs. A node with a limit deletes old blocks, but it still checks every new one. Nodes with a limit keep different parts of the old blocks and share them with others \cite{moneropruning}.
+An ordinary computer can run a node. The user sets a limit for the disk space, and the node deletes old blocks when it reaches the limit. It still checks every new block. Each node keeps a different part of the old blocks, so together the nodes can keep the full history \cite{moneropruning}.
 
 \section{Wallet}
 \label{sec:wallet}
