@@ -37,8 +37,7 @@
 }
 
 \title{CypherCoin: Private Money\\ for the Quantum Era}
-\author{Thomas~Heim%
-\thanks{Version of December 2026.}}
+\author{Thomas~Heim}
 
 \begin{document}
 \maketitle
@@ -123,25 +122,27 @@ CypherCoin solves both problems in one chain. It signs with a scheme built on la
 \section{Cryptographic Foundation}
 \label{sec:crypto}
 
-No part of the protocol uses elliptic curves. Signatures, encryption and proofs target 128-bit security against a quantum computer. Table~\ref{tab:primitives} lists the algorithms that protect CypherCoin and the security level that each one targets.
+No part of the protocol uses elliptic curves. Signatures, encryption and proofs target 128-bit security against a quantum computer. Table~\ref{tab:primitives} lists the algorithms that protect CypherCoin and the level that each one targets. Category~5 is the highest security category of the National Institute of Standards and Technology (NIST).
 
-\begin{table}[!t]
-  \caption{Cryptographic Algorithms and the Level Each Targets}
+\begin{table}[!b]
+  \caption{Algorithms and Their Security Against a Quantum Computer}
   \label{tab:primitives}
   \centering
   \footnotesize
-  \begin{tabular}{@{}L{2.0cm}L{2.6cm}L{3.3cm}@{}}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lll@{}}
     \toprule
-    Use                        & Algorithm                        & Target level                           \\
+    Use                     & Algorithm                                 & Target level         \\
     \midrule
-    Signatures                 & ML-DSA-87 \cite{fips204}         & NIST category~5                        \\ \addlinespace[2pt]
-    Backup signatures (off)    & SLH-DSA-SHAKE-256s \cite{fips205} & NIST category~5                       \\ \addlinespace[2pt]
-    Note sealing, key exchange & ML-KEM-1024 \cite{fips203}       & NIST category~5                        \\ \addlinespace[2pt]
-    Symmetric encryption       & ChaCha20-Poly1305 \cite{chacha20poly1305} & 256-bit key, 128-bit under Grover \\ \addlinespace[2pt]
-    Chain hash                 & SHA3-384 \cite{fips202}          & Collision 192-bit, 128-bit quantum     \\ \addlinespace[2pt]
-    Other hashing              & BLAKE3 \cite{blake3}             & 256-bit output, 128-bit security target \\ \addlinespace[2pt]
-    Hashing inside proofs      & Poseidon2-384 \cite{poseidon2}   & Collision 192-bit, 128-bit quantum     \\ \addlinespace[2pt]
-    Zero-knowledge proofs      & Plonky3 STARK \cite{plonky3}     & Proven 256-bit, counted as 128-bit quantum \\
+    Signatures              & ML-DSA-87 \cite{fips204}                  & Category 5           \\
+    Backup signatures (off) & SLH-DSA-SHAKE-256s \cite{fips205}         & Category 5           \\
+    Key exchange            & ML-KEM-1024 \cite{fips203}                & Category 5           \\
+    Encryption              & ChaCha20-Poly1305 \cite{chacha20poly1305} & 128-bit, key search  \\
+    \midrule
+    Blocks and transactions & SHA3-384 \cite{fips202}                   & 128-bit, collision   \\
+    Addresses and keys      & BLAKE3 \cite{blake3}                      & 128-bit, preimage    \\
+    Hashes inside proofs    & Poseidon2-384 \cite{poseidon2}            & 128-bit, collision   \\
+    Private proofs          & Plonky3 STARK \cite{plonky3}              & 128-bit, forgery     \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -151,7 +152,7 @@ No part of the protocol uses elliptic curves. Signatures, encryption and proofs 
 
 % fips204: Sec. 3.2 (MLWE and SelfTargetMSIS), Sec. 4 Table 1 (category 5)
 % and Table 2 (sizes).
-The National Institute of Standards and Technology (NIST) standardized
+NIST standardized
 the Module-Lattice-Based Digital Signature Algorithm (ML-DSA) in Federal
 Information Processing Standard (FIPS) 204 \cite{fips204}. Every signed transaction uses ML-DSA-87, its parameter
 set for security category~5. Its security rests on two problems over lattices, Module Learning With Errors and a variant of Module Short Integer Solution \cite{fips204}. A public key is 2,592 bytes long and a signature 4,627 bytes.
