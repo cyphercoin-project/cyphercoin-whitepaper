@@ -198,9 +198,7 @@ The sender cannot choose the random number freely. It comes from a seed and from
 \subsection{Encrypted Notes}
 
 % fips203: Table 3, Sec. 8 (category 5). chacha20poly1305: crate docs (AEAD).
-Only the receiver may learn the amount and the seed of a new note. The sender encrypts them with a fresh key. ML-KEM-1024 \cite{fips203} carries this key to the receiver, and ChaCha20-Poly1305 \cite{chacha20poly1305} encrypts the note. A memo field of 128 bytes travels with it. Every payment to one receiver has the same length on the chain, so its size says nothing about the amount or the memo.
-
-A wallet finds its payments by trying to open every encrypted note.
+Only the receiver may learn the amount and the seed of a new note. The sender encrypts them with a fresh key. ML-KEM-1024 \cite{fips203} carries this key to the receiver, and ChaCha20-Poly1305 \cite{chacha20poly1305} encrypts the note. A memo field of 128 bytes travels with it. Every payment to one receiver has the same length on the chain, so its size says nothing about the amount or the memo. A wallet finds its payments by trying to open every encrypted note.
 
 \subsection{The Proof}
 
@@ -242,9 +240,7 @@ Figure~\ref{fig:shielded} shows what stays private and what becomes public. The 
 
 Some other proof systems need a trusted setup, a ceremony that creates a secret. Whoever keeps a copy of that secret can forge proofs and create coins that nobody sees. A STARK has no such secret.
 
-CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. Their proven security is at least 256 bits, by a bound that rests on no conjecture \cite{plonky3,atapoor2024}. The bound treats Poseidon2 as an ideal hash. Grover's search can halve this number, so we count 128 bits against a quantum computer.
-
-A proof is about 0.7~MB, and an ordinary computer can make it.
+CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. Their proven security is at least 256 bits, by a bound that rests on no conjecture \cite{plonky3,atapoor2024}. The bound treats Poseidon2 as an ideal hash. Grover's search can halve this number, so we count 128 bits against a quantum computer. A proof is about 0.7~MB, and an ordinary computer can make it.
 
 \subsection{What Others Can See}
 
