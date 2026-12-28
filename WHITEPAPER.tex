@@ -427,31 +427,33 @@ Miners receive their reward as a private note, unless they choose a public addre
 A payment pays for its work and for the data that nodes must keep, not for its amount. The unit is the action. A simple payment counts as two actions, and larger transactions count more (Table~\ref{tab:actions}). A private payment costs the same as a public one, so nobody pays more for privacy.
 
 \begin{table}[!h]
-  \caption{Actions and Lowest Fee of Each Transaction}
+  \caption{Lowest Fee of Each Transaction}
   \label{tab:actions}
   \centering
   \footnotesize
-  \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}lrr@{}}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l@{\hspace{1.2em}}r@{\hspace{1.6em}}r@{}}
     \toprule
-    Transaction                       & Actions & CYPHR  \\
+    Transaction                       & Actions & Fee in CYPHR \\
     \midrule
-    Public payment                    & 2       & 0.0010 \\
-    First public payment of an address & 3      & 0.0015 \\
-    Public batch, 250 receivers       & 27      & 0.0135 \\
-    Private payment                   & 2       & 0.0010 \\
-    Private batch, 63 receivers       & 64      & 0.0320 \\
-    New key by backup secret          & about 214 & about 0.107 \\
+    \textbf{Public}                   &         &              \\
+    \quad Payment                     & 2       & 0.0010       \\
+    \quad First payment of an address & 3       & 0.0015       \\
+    \quad Batch to 250 receivers      & 27      & 0.0135       \\
+    \addlinespace[3pt]
+    \textbf{Private}                  &         &              \\
+    \quad Payment                     & 2       & 0.0010       \\
+    \quad Batch to 63 receivers       & 64      & 0.0320       \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The price of an action follows the demand, by a variant of the rule of Ethereum \cite{roughgarden}. Let $B$ be the price in the last block and $w$ the part of that block that was used, from 0 to 1. The next price $B'$ aims at blocks that are 90\% full.
+The price of an action follows the demand, by a variant of the rule of Ethereum \cite{roughgarden}. Let $P$ be the price in the last block and $w$ the part of that block that was used, from 0 to 1. The next price $P'$ aims at blocks that are 90\% full.
 \begin{equation}
-  B' =
+  P' = P \times
   \begin{cases}
-    B\left(1 + \dfrac{w - 0.9}{8 \cdot 0.1}\right) & w > 0.9,   \\[1.5ex]
-    B\left(1 - \dfrac{0.9 - w}{8 \cdot 0.9}\right) & w \le 0.9.
+    1 + \dfrac{w - 0.9}{0.8} & \text{if } w > 0.9,   \\[2.5ex]
+    1 - \dfrac{0.9 - w}{7.2} & \text{if } w \le 0.9.
   \end{cases}
 \end{equation}
 A full block raises the price by 12.5\%, and an empty block lowers it by 12.5\%. No fee falls below the lowest fee in the table. A payment stays valid if it pays the price of any of the last four blocks, so a sudden rise does not stop it.
