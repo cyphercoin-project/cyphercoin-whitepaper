@@ -43,7 +43,7 @@
 \maketitle
 
 \begin{abstract}
-  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a quantum-safe standard. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a proven security of at least 256 bits, which we count as 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. Mining computers merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR, with no premine and no token sale.
+  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a quantum-safe standard. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a proven security of at least 256 bits, or a level of 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. With CypherFold, mining computers merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR, with no premine and no token sale.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -240,7 +240,7 @@ Figure~\ref{fig:shielded} shows what stays private and what becomes public. The 
 
 Some other proof systems need a trusted setup, a ceremony that creates a secret. Whoever keeps a copy of that secret can forge proofs and create coins that nobody sees. A STARK has no such secret.
 
-CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. Their proven security is at least 256 bits, by a bound that rests on no conjecture \cite{plonky3,atapoor2024}. The bound treats Poseidon2 as an ideal hash. Grover's search can halve this number, so we count 128 bits against a quantum computer. A proof is about 0.7~MB, and an ordinary computer can make it.
+CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. Their proven security is at least 256 bits, by a bound that rests on no conjecture \cite{plonky3,atapoor2024}. The bound treats Poseidon2 as an ideal hash. Grover's search can halve this number, which gives a security level of 128 bits against a quantum computer. A proof is about 0.7~MB, and an ordinary computer can make it.
 
 \subsection{What Others Can See}
 
@@ -264,10 +264,10 @@ Alice wants to pay Bob 5~CYPHR in private. She has one note of 8~CYPHR.
 \end{enumerate}
 Everybody else sees only nullifiers, commitments, encrypted notes and a fee. Nobody can tell that Alice paid, that Bob received or how much it was.
 
-\section{Merging Private Payments}
+\section{CypherFold}
 \label{sec:merge}
 
-One private payment with its own proof takes about 0.7~MB, so a block has room for only seven of them. CypherCoin solves this with merging. A computer checks many proofs and makes one new proof that all of them are valid. The block carries this one proof, and the payments leave their own proofs out. Each payment then takes about 3.2~KB, less than a public one.
+One private payment with its own proof takes about 0.7~MB, so a block has room for only seven of them. CypherFold solves this. It merges the proofs of many private payments into one proof that all of them are valid. The block carries this one proof, and the payments leave their own proofs out. Each payment then takes about 3.2~KB, less than a public one.
 
 \subsection{How Merging Works}
 
@@ -294,7 +294,7 @@ A merger is a mining computer that also merges proofs. It takes eight waiting pa
     \draw[arr] (m0) -- (b);
     \draw[arr] (m1) -- (b);
   \end{tikzpicture}
-  \caption{Merging 32 private payments into one proof.}
+  \caption{CypherFold merges 32 private payments into one proof.}
   \label{fig:merge}
 \end{figure}
 
@@ -308,7 +308,7 @@ Mergers receive 25\% of the fees of the payments that they merge, and the miner 
 
 \subsection{Speed}
 
-Table~\ref{tab:speed} shows how many payments a full block allows. The values follow from the limits in the rules, and we have not measured them on a network. A block may hold at most 384 new notes today. This limit sets the speed of merged payments, and an upgrade can raise it when measurements show that nodes and wallets can do more.
+Table~\ref{tab:speed} shows how many payments a full block allows. The values are calculated from the limits in the rules, not measured on a network. A block may hold at most 384 new notes today. This limit sets the speed of merged payments, and an upgrade can raise it when measurements show that nodes and wallets can do more.
 
 \begin{table}[!t]
   \caption{Payments per Second in Full Blocks (Calculated)}
