@@ -71,12 +71,7 @@
 % bip340: Motivation (ECDSA over secp256k1) and title (Schnorr for secp256k1).
 % shor: abstract, Sec. 6 (discrete logarithms in polynomial time).
 % prooszalka: abstract (Shor's algorithm for elliptic-curve groups).
-\IEEEPARstart{L}{arge} public blockchains authorize payments with
-elliptic-curve signatures. Bitcoin signs with the Elliptic Curve Digital
-Signature Algorithm (ECDSA) and with Schnorr signatures, both over the
-curve secp256k1 \cite{bip340}. Shor's algorithm computes discrete
-logarithms in polynomial time on a large-scale quantum computer \cite{shor},
-and it extends to elliptic-curve groups \cite{prooszalka}. Such a computer could sign for any owner whose public key it knows. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
+\IEEEPARstart{C}{oins} on a blockchain belong to whoever can sign for them. In Bitcoin, the owner signs with the Elliptic Curve Digital Signature Algorithm (ECDSA) or with a Schnorr signature, both over the curve secp256k1 \cite{bip340}. A powerful quantum computer could break both. Shor's algorithm computes discrete logarithms in polynomial time on such a computer \cite{shor}, and it extends to elliptic-curve groups \cite{prooszalka}. A thief with this computer could sign for every owner whose public key is known, and take the coins. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
 
 Most public ledgers also show every balance and every payment to anyone, and this record is never deleted. Bitcoin, for example, announces every transaction in public
 \cite{nakamoto2008}.
