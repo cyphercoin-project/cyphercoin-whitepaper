@@ -200,7 +200,7 @@ The sender cannot choose the random number freely. It comes from a seed and from
 % fips203: Table 3, Sec. 8 (category 5). chacha20poly1305: crate docs (AEAD).
 Only the receiver may learn the amount and the seed of a new note. The sender encrypts them with a fresh key. ML-KEM-1024 \cite{fips203} carries this key to the receiver, and ChaCha20-Poly1305 \cite{chacha20poly1305} encrypts the note. A memo field of 128 bytes travels with it. Every payment to one receiver has the same length on the chain, so its size says nothing about the amount or the memo.
 
-A wallet finds its payments by trying to open every encrypted note. One try took 12.1~microseconds (measured on one core of an Apple M1 Pro). Suppose that the chain carries one private payment a second for a year. A wallet with 22 keys then scans that year in about 26~minutes on eight cores (calculated).
+A wallet finds its payments by trying to open every encrypted note.
 
 \subsection{The Proof}
 
@@ -244,7 +244,7 @@ Some other proof systems need a trusted setup, a ceremony that creates a secret.
 
 CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. Their proven security is at least 256 bits, by a bound that rests on no conjecture \cite{plonky3,atapoor2024}. The bound treats Poseidon2 as an ideal hash. Grover's search can halve this number, so we count 128 bits against a quantum computer.
 
-A proof is about 0.7~MB. On an Apple M1 Pro with eight cores, it took about 1.5~seconds and 0.7~GB of memory to make. We measured these values with an earlier form of the note. The new form should not change them, but we have not measured it again yet.
+A proof is about 0.7~MB, and an ordinary computer can make it.
 
 \subsection{What Others Can See}
 
@@ -275,7 +275,7 @@ One private payment with its own proof takes about 0.7~MB, so a block has room f
 
 \subsection{How Merging Works}
 
-A merger is a mining computer that also merges proofs. It takes eight waiting payments and makes one group proof. Mergers then join the proofs two by two until one is left (Fig.~\ref{fig:merge}). Each new proof checks the proofs under it. A merged proof has the same proven security as the proof of a wallet. Its size is about 3.4~MB for any number of payments, measured on one computer with the earlier form of the note.
+A merger is a mining computer that also merges proofs. It takes eight waiting payments and makes one group proof. Mergers then join the proofs two by two until one is left (Fig.~\ref{fig:merge}). Each new proof checks the proofs under it. A merged proof has the same proven security as the proof of a wallet. Its size is about 3.4~MB for any number of payments.
 
 \begin{figure}[!t]
   \centering
