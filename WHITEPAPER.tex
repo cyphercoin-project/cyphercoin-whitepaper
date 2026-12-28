@@ -417,9 +417,9 @@ A block pays 3.21~CYPHR. This amount halves every 4.2~million blocks, about four
   \label{fig:supply}
 \end{figure}
 
-Private payments must not hide new coins. Each node therefore adds up the reward of every block. The public balances and the total of all private notes must equal this sum, or the node refuses the block. A fault in the private part can never take out more CYPHR than went in.
+Everybody can check the supply, although private payments hide their amounts. The chain counts how much CYPHR moves into and out of the private part. Each node adds the public balances to the amount in the private part. The sum must equal all block rewards paid so far, or the node refuses the block. Even if the private part had a fault, no more CYPHR could leave it than went in.
 
-By default, miners receive their reward as a private note, and the block does not name them. The amount of the reward stays public, so everybody can still check the supply. A reward can be spent after 240 blocks, about two hours.
+Miners receive their reward as a private note, unless they choose a public address. The block then shows the amount of the reward, but not who received it. A miner can spend the reward after 240 blocks, about two hours.
 
 \subsection{Fees}
 
