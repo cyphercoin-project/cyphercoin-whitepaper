@@ -154,7 +154,7 @@ A wallet derives every key from 24 words, the mnemonic, in the common BIP~39 for
 % knowledge of a preimage).
 If the signature scheme ever breaks, an attacker could sign for any owner whose public key is known. But only the owner can prove with a STARK that they know the backup secret \cite{atapoor2024}. This proof puts a new key on the old address, and the balance stays where it is. The proof reveals nothing about the secret, and a thief who copies it cannot use it for another key.
 
-\subsection{Replacing an Algorithm}
+\subsection{Cryptographic Agility}
 \label{sec:agility}
 
 % rfc7696: Sec. 1 ("it is certain that they will get better"), Sec. 2.4
@@ -166,16 +166,7 @@ Each address, proof and encrypted note in CypherCoin carries the number of its a
 % fips205: Sec. 11 Table 2 (SLH-DSA-SHAKE-256s), Sec. 1 (hash-based).
 The node already contains a second signature scheme, SLH-DSA, that rests on hash functions alone \cite{fips205}. It is off today, because its signatures are over six times as long and would fill the blocks. If somebody breaks the lattice problems behind ML-DSA-87, one upgrade can turn it on.
 
-\subsection{What Happens to Coins After a Break}
-\label{sec:break}
-
-The answer depends on which algorithm breaks. In each case, the first step is an upgrade that stops the weak algorithm.
-
-If ML-DSA-87 breaks, forged signatures put public coins at risk. The upgrade refuses the old signatures and turns SLH-DSA on. Each owner then uses the backup secret to put a new key on the old address. The wallet can do this because it still has the 24 words, and an attacker with a forged signature cannot.
-
-If Poseidon2 breaks, false proofs put private coins at risk. The upgrade then freezes all private notes, so nobody can take them. It also stops new keys by backup secret, because their proofs use the same hash. Every private payment has also stored a second hash of the note, made with SHA3-384. With it, owners prove which notes are theirs and claim them. The code for these claims is built, and it stays off until it is needed.
-
-If ML-KEM-1024 breaks, an attacker could read the amounts and memos of old private payments. No upgrade can undo this, because the chain keeps the encrypted notes. The attacker still cannot spend the coins, since the spend key is not derived from the encryption key.
+Private coins have a backup too. Each private payment also stores a SHA3-384 hash of its notes. If Poseidon2 breaks, an upgrade freezes the notes, and owners claim them with this hash. If ML-KEM-1024 breaks, an attacker could read old private payments, but could not spend the coins.
 
 \section{Public Payments}
 \label{sec:tx}
