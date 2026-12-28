@@ -44,7 +44,7 @@
 \maketitle
 
 \begin{abstract}
-  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a quantum-safe standard. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a proven security of at least 256 bits, which we count as 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. Mining computers merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR.
+  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a quantum-safe standard. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a proven security of at least 256 bits, which we count as 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. Mining computers merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR, with no premine and no token sale.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -120,24 +120,10 @@ CypherCoin solves both problems in one chain. It signs with a scheme built on la
   \label{fig:overview}
 \end{figure*}
 
-\section{Design Principles}
-\label{sec:goals}
-
-The design follows five rules.
-
-\begin{enumerate}
-  \item \textbf{No elliptic curves in the protocol.} Signatures, note encryption, zero-knowledge proofs and the key exchange between peers target 128-bit security against a quantum attacker.
-        A collision is a pair of inputs with the same hash. Where a collision would do harm, hashes have 384-bit outputs, SHA3-384 on the chain and Poseidon2-384 in the proofs. Other hashes keep a 256-bit output.
-  \item \textbf{No trusted setup.} Some proof systems start with a ceremony that creates a secret. Whoever keeps a copy of that secret can forge proofs, so CypherCoin uses no such system.
-  \item \textbf{A fixed supply, issued only by mining.} Every new CYPHR is paid to the miner of a block. There is no premine, no developer reward and no token sale, and no company stands behind CypherCoin.
-  \item \textbf{A limit on what strangers can use up.} A node treats every peer and every client as hostile. The rules therefore cap the size of each block, its shielded outputs, its account writes and the permanent data it adds. When a node reads a message, it also limits the memory that it sets aside, so a false length cannot fill its memory.
-  \item \textbf{Change only in the open.} We publish every change of the consensus rules first, and then miners signal for it. Only an urgent fix may skip the signals. No developer holds a key that can halt the chain or change the supply.
-\end{enumerate}
-
 \section{Cryptographic Foundation}
 \label{sec:crypto}
 
-Table~\ref{tab:primitives} lists the algorithms that protect CypherCoin and the security level that each one targets.
+No part of the protocol uses elliptic curves. Signatures, encryption and proofs target 128-bit security against a quantum computer. Table~\ref{tab:primitives} lists the algorithms that protect CypherCoin and the security level that each one targets.
 
 \begin{table}[!t]
   \caption{Cryptographic Algorithms and the Level Each Targets}
@@ -180,7 +166,7 @@ The wallet encrypts its file with ChaCha20-Poly1305. The key comes from the user
 % fips202: Sec. 6.1 (SHA3-384), Appendix A.1 Table 4 (collision 192 bits).
 % bht: abstract and the remark after Theorem 2 (any function with a domain
 % larger than its range); Sec. 3 (quantum memory).
-If two blocks could have the same hash, an attacker could put one in the place of the other. CypherCoin therefore uses SHA3-384 from FIPS~202 \cite{fips202} wherever a collision would do harm. These uses are the block hash, the transaction ids, the state tree and each Merkle root, one hash that stands for a whole list. The quantum collision search of Brassard, H\o{}yer and Tapp (BHT) \cite{bht}
+A collision is a pair of inputs with the same hash. If two blocks could have the same hash, an attacker could put one in the place of the other. CypherCoin therefore uses SHA3-384 from FIPS~202 \cite{fips202} wherever a collision would do harm. These uses are the block hash, the transaction ids, the state tree and each Merkle root, one hash that stands for a whole list. The quantum collision search of Brassard, H\o{}yer and Tapp (BHT) \cite{bht}
 needs about $2^{n/3}$ evaluations of an $n$-bit hash, or about $2^{128}$
 for SHA3-384. It also needs a table of that size in quantum memory.
 
@@ -445,7 +431,7 @@ core of an Apple M1 Pro (measured). Suppose that the chain carries one shielded 
 % garreta2025: abstract (security analysis of FRI, its round-by-round
 % soundness).
 A shielded transaction carries one STARK, a proof that commits to its
-data with hashes alone and so needs no trusted setup. CypherCoin builds it with
+data with hashes alone. Some other proof systems need a trusted setup, a ceremony that creates a secret, and whoever keeps a copy of that secret can forge proofs. A STARK has no such secret. CypherCoin builds it with
 Plonky3 \cite{plonky3}, which commits to polynomials with the Fast
 Reed-Solomon Interactive Oracle Proof of Proximity (FRI). The soundness of FRI, its strength against a false proof, has a round-by-round proof \cite{garreta2025}.
 
@@ -966,7 +952,8 @@ blocks in one 2,880-block period carry its bit. It activates 14 periods
 later, two weeks' notice for outdated nodes.
 
 If the deadline passes first, the upgrade fails and the rules stay as they
-are. Figure~\ref{fig:upgrade} shows these states. Miners cannot force an upgrade, because each operator still chooses which release to run. Their signals can only delay or stop it.
+are. Figure~\ref{fig:upgrade} shows these states. Miners cannot force an upgrade, because each operator still chooses which release to run. Their signals can only delay or stop it. No developer holds a key that can halt the chain or change the supply.
+
 Each release also has an end-of-service height. Past it, the node warns
 its operator and keeps running unless the operator chose to halt.
 
@@ -1003,7 +990,7 @@ at least four weeks and runs on testnet for at least four more. Only then does a
 \subsection{Issuance}
 
 The supply is capped at 27,000,000~CYPHR, and $1~\mathrm{CYPHR} = 10^9$ base
-units. Mining issues all of it. The full subsidy $R$ is 3.21428571~CYPHR per block and halves every
+units. Mining issues all of it. There is no premine, no developer reward and no token sale, and no company stands behind CypherCoin. The full subsidy $R$ is 3.21428571~CYPHR per block and halves every
 $H = 4{,}200{,}000$ blocks, about four years.
 
 The genesis block names a Bitcoin block mined at the launch time, so
@@ -1272,7 +1259,7 @@ unreadable to a later quantum computer. The exchange does not prove who the peer
 
 \subsection{Encoding and Block Relay}
 
-Every message has only one valid binary encoding, so nobody can write the same data in a second way. Every length in a message must fit the bytes that remain, so a false length
+A node treats every peer as hostile. Every message has only one valid binary encoding, so nobody can write the same data in a second way. Every length in a message must fit the bytes that remain, so a false length
 cannot make a node reserve more than about 1~MiB. A frame holds at most 1~MiB.
 
 % bip152: HeaderAndShortIDs (header, short ids, the coinbase prefilled);
