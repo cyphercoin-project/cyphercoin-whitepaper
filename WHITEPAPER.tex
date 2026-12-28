@@ -253,16 +253,14 @@ Owners decide who else may look. A viewing key opens the payments that one addre
 \subsection{An Example}
 \label{sec:example}
 
-Alice wants to pay Bob 5~CYPHR in private. She has one note of 8~CYPHR.
+Alice wants to pay Bob 5~CYPHR in private. She has one note of 8~CYPHR. A note works like a banknote, because it can only be spent whole. Alice therefore pays with the whole note and gets change back.
 \begin{enumerate}
-  \item Bob gives Alice a private address.
-  \item Alice's wallet makes two new notes. One holds 5~CYPHR for Bob. The other holds the rest for Alice, less the fee.
-  \item The wallet encrypts both notes and makes the proof.
-  \item Her node sends the payment into the network. Every node checks the proof and that the nullifier of the old note is new.
-  \item A miner puts the payment in a block, alone or merged with others.
-  \item Bob's wallet tries to open the encrypted notes in the block. It opens his, checks it against the commitment on the chain and shows 5~CYPHR.
+  \item Alice's wallet spends the note of 8~CYPHR and makes two new notes. The first note holds 5~CYPHR for Bob. The second note holds the change for Alice, after she has paid the fee.
+  \item The wallet encrypts both notes and proves that the amounts are correct.
+  \item The nodes check the proof, and they check that the old note was not spent before. A miner then puts the payment in a block.
+  \item Bob's wallet finds his note, opens it and shows 5~CYPHR.
 \end{enumerate}
-Everybody else sees only nullifiers, commitments, encrypted notes and a fee. Nobody can tell that Alice paid, that Bob received or how much it was.
+The nodes know that the payment is valid, but not who paid, who received or how much.
 
 \section{CypherFold}
 \label{sec:merge}
