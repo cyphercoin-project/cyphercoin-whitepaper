@@ -71,7 +71,7 @@
 % bip340: Motivation (ECDSA over secp256k1) and title (Schnorr for secp256k1).
 % shor: abstract, Sec. 6 (discrete logarithms in polynomial time).
 % prooszalka: abstract (Shor's algorithm for elliptic-curve groups).
-\IEEEPARstart{C}{oins} on a blockchain belong to whoever can sign for them. Most blockchains, Bitcoin among them, use elliptic-curve signatures for this \cite{bip340}. A powerful quantum computer could break these signatures with Shor's algorithm \cite{shor,prooszalka}, and an attacker could take the coins of anyone whose public key is known. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
+\IEEEPARstart{C}{oins} on a blockchain belong to whoever can sign for them. Most blockchains, Bitcoin among them, use elliptic-curve signatures for this \cite{bip340}. A powerful quantum computer could break them with Shor's algorithm \cite{shor,prooszalka}, and an attacker could take the coins of anyone whose public key is known. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
 
 % nakamoto2008: Sec. 10 (all transactions are announced in public).
 Privacy is the second problem. On most blockchains, anyone who knows your address can see what you own and every payment you have made \cite{nakamoto2008}. Nobody can delete this record later.
