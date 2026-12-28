@@ -1,8 +1,8 @@
 # CypherCoin whitepaper
 
 LaTeX source of the CypherCoin whitepaper. The node, CLI and desktop wallet
-live in the `cyphercoin` repository; the compiled PDF is published as a
-release asset of this repository.
+live in the `cyphercoin` repository; the compiled paper is
+[`WHITEPAPER.pdf`](WHITEPAPER.pdf) in this repository.
 
 ## Build
 
