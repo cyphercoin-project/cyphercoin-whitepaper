@@ -304,7 +304,7 @@ Every node checks the merged proof with a merge key. This key is part of the sof
 
 \subsection{Pay for Merging}
 
-Mergers receive 25\% of the fees of the payments that they merge, and the miner of the block receives 75\%. The merged proof covers the name of the account that gets the pay, so nobody can steal it. A merger collects its pay for 240 blocks and then receives it as one private note. The chain shows what the account earned, but not who owns it. A node merges only over Tor, so its peers cannot link the work to its network address.
+Mergers share 25\% of the fees of the merged payments, and the miner of the block receives 75\%. Each merger gets a part that depends on how many payments its proofs cover. Each proof names the account that gets its pay, so nobody can steal it. A merger collects its pay for 240 blocks and then receives it as one private note. The chain shows what the account earned, but not who owns it. A node merges only over Tor, so its peers cannot link the work to its network address.
 
 \section{Mining and Blocks}
 \label{sec:consensus}
