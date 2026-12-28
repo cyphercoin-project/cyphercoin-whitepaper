@@ -71,18 +71,16 @@
 % bip340: Motivation (ECDSA over secp256k1) and title (Schnorr for secp256k1).
 % shor: abstract, Sec. 6 (discrete logarithms in polynomial time).
 % prooszalka: abstract (Shor's algorithm for elliptic-curve groups).
-\IEEEPARstart{C}{oins} on a blockchain belong to whoever can sign for them. In Bitcoin, the owner signs with the Elliptic Curve Digital Signature Algorithm (ECDSA) or with a Schnorr signature, both over the curve secp256k1 \cite{bip340}. A powerful quantum computer could break both. Shor's algorithm computes discrete logarithms in polynomial time on such a computer \cite{shor}, and it extends to elliptic-curve groups \cite{prooszalka}. A thief could then sign for any owner whose public key is known. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
+\IEEEPARstart{C}{oins} on a blockchain belong to whoever can sign for them. Most blockchains, Bitcoin among them, use elliptic-curve signatures for this \cite{bip340}. A powerful quantum computer could break these signatures with Shor's algorithm \cite{shor,prooszalka}, and an attacker could take the coins of anyone whose public key is known. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
 
-Most public ledgers also show every balance and every payment to anyone, and this record is never deleted. Bitcoin, for example, announces every transaction in public
-\cite{nakamoto2008}.
+% nakamoto2008: Sec. 10 (all transactions are announced in public).
+Privacy is the second problem. On most blockchains, anyone who knows your address can see what you own and every payment you have made \cite{nakamoto2008}. Nobody can delete this record later.
 % zerotomonero: Sec. 1.3 (one-time addresses, ring signatures), Sec. 2.4
 % (curve Ed25519). zcashspec: Sec. 1.2 (shielded payments), Sec. 4.1.7
 % (ECDSA, Ed25519, RedJubjub, RedPallas).
-Monero and Zcash hide payments \cite{zerotomonero,zcashspec}.
-Their signatures also rest on elliptic curves \cite{zerotomonero,zcashspec},
-so a quantum computer could forge them too.
+Monero and Zcash can hide payments, but their signatures also rest on elliptic curves \cite{zerotomonero,zcashspec}, so a quantum computer could forge them too.
 
-CypherCoin treats both problems in one chain. It signs with a scheme built on lattices, grids of points in many dimensions, and not on elliptic curves. It hides payments with a scalable transparent argument of knowledge (STARK), a proof that rests on hash functions. The user chooses for each payment whether it is private. Figure~\ref{fig:overview} shows the parts of the system, from the keys of a user to the disk of a node.
+CypherCoin solves both problems in one chain. It signs with a scheme built on lattices, grids of points in many dimensions, and not on elliptic curves. It hides payments with a scalable transparent argument of knowledge (STARK), a proof that rests on hash functions. The user chooses for each payment whether it is private. Figure~\ref{fig:overview} shows the parts of the system, from the keys of a user to the disk of a node.
 
 \begin{figure*}[!t]
   \centering
