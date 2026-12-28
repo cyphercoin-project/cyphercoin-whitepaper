@@ -167,8 +167,7 @@ The wallet encrypts its file with ChaCha20-Poly1305. The key comes from the user
 % fips202: Sec. 6.1 (SHA3-384), Appendix A.1 Table 4 (collision 192 bits).
 % bht: abstract and the remark after Theorem 2 (any function with a domain
 % larger than its range); Sec. 3 (quantum memory).
-A collision is a pair of inputs with the same hash. If two blocks could have the same hash, an attacker could put one in the place of the other. CypherCoin therefore uses SHA3-384 from FIPS~202 \cite{fips202} wherever a collision would do harm. These uses are the block hash, the transaction ids, the state tree and each Merkle root, one hash that stands for a whole list. The quantum collision search of Brassard, H\o{}yer and Tapp (BHT) \cite{bht}
-needs about $2^{n/3}$ evaluations of an $n$-bit hash, or about $2^{128}$
+A collision is a pair of inputs with the same hash. If two blocks could have the same hash, an attacker could put one in the place of the other. CypherCoin therefore uses SHA3-384 from FIPS~202 \cite{fips202} wherever a collision would do harm. These uses are the block hash, the transaction ids, the state tree and each Merkle root, one hash that stands for a whole list. The BHT algorithm \cite{bht} finds collisions with a quantum computer. It needs about $2^{n/3}$ evaluations of an $n$-bit hash, or about $2^{128}$
 for SHA3-384. It also needs a table of that size in quantum memory.
 
 % blake3: Sec. 1 (256-bit default output), Sec. 4.1 (128-bit security against
