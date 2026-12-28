@@ -318,53 +318,47 @@ Miners use RandomX \cite{randomx}. It runs random programs and needs about 2~GiB
 % nakamoto2008: Sec. 4. lwma: issue #3.
 Nodes follow the valid chain with the most work \cite{nakamoto2008}. The difficulty changes with every block. It follows the average time of the last 60 blocks, and newer blocks count more \cite{lwma}. The block time therefore stays near its target when miners join or leave.
 
-\begin{table}[!t]
-  \caption{Main Parameters at Launch}
+\subsection{Blocks}
+
+% decker2013: propagation delay and stale blocks.
+Table~\ref{tab:params} lists the main numbers. The network aims at a new block every 30~seconds. A shorter time would make more blocks stale, because two miners would more often find a block at the same moment \cite{decker2013}. A block holds at most 8~MB. Public payments can use up to 3~MB, and private payments with their own proofs up to 5~MB. Neither kind can therefore push out the other.
+
+\begin{table}[!h]
+  \caption{CypherCoin at a Glance}
   \label{tab:params}
   \centering
   \footnotesize
-  \renewcommand{\arraystretch}{1.15}
+  \renewcommand{\arraystretch}{1.25}
   \begin{tabular}{@{}ll@{}}
     \toprule
-    Parameter               & Value                                \\
-    \midrule
-    Block time              & 30~s, or 2,880 blocks a day          \\
-    Block size              & At most 8~MB                         \\
-    Public payments         & At most 3~MB of a block              \\
-    Private, own proofs     & At most 5~MB of a block              \\
-    New private notes       & At most 384 per block                \\
-    Deepest reorganization  & 100 blocks                           \\
-    Mining reward locked    & 240 blocks                           \\
-    Payment expiry          & At most 240 blocks ahead             \\
-    Supply cap              & 27,000,000~CYPHR                     \\
-    Block reward            & 3.21428571~CYPHR, then halvings      \\
-    Halving                 & Every 4,200,000 blocks               \\
-    Lowest fee              & 0.001~CYPHR for a simple payment     \\
-    Merge share             & 25\% of the fees of merged payments  \\
-    Upgrade                 & 90\% of the blocks of one day        \\
+    Block time        & 30 seconds                       \\
+    Block size        & Up to 8~MB                       \\
+    Block reward      & 3.21~CYPHR, halves about every 4 years \\
+    Supply            & 27 million CYPHR                 \\
+    Lowest fee        & 0.001~CYPHR                      \\
+    Payment is final  & After 51 minutes                 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{Blocks}
-
-% decker2013: propagation delay and stale blocks.
-Table~\ref{tab:params} lists the main parameters. The network aims at a new block every 30~seconds. A shorter time would make more blocks stale, because two miners would more often find a block at the same moment \cite{decker2013}. A block holds at most 8~MB. Public payments can use up to 3~MB, and private payments with their own proofs up to 5~MB. Neither kind can therefore push out the other.
-
 The proofs stand beside the transactions, in a part of their own (Fig.~\ref{fig:block}). The header commits to both parts. A node can therefore fetch a proof in pieces from several peers and check each piece alone.
 
-\begin{figure}[!t]
+\begin{figure}[!h]
   \centering
-  \begin{tikzpicture}
-    \node[box, text width=8.0cm, minimum height=0.95cm] (hdr) {\textbf{Header}\\{\scriptsize previous block, time, proof-of-work, hash of all balances, price, upgrade signals}};
-    \node[box, anchor=north west, text width=3.0cm, minimum width=3.2cm, minimum height=1.15cm] (b) at ($(hdr.south west)+(0,-0.45)$)
-    {\textbf{Transactions}\\{\scriptsize reward of the miner, public and private payments}};
-    \node[box, anchor=north east, text width=4.3cm, minimum width=4.5cm, minimum height=1.15cm] (ps) at ($(hdr.south east)+(0,-0.45)$)
-    {\textbf{Proofs}\\{\scriptsize proofs of single private payments and at most one merged proof}};
-    \draw[arr] (hdr.south -| b.north) -- (b.north);
-    \draw[arr] (hdr.south -| ps.north) -- (ps.north);
+  \begin{tikzpicture}[
+      side/.style={box, text width=1.15cm, minimum width=1.3cm, minimum height=1.1cm, font=\scriptsize},
+      inner/.style={box, fill=white, font=\scriptsize}]
+    \node[draw, rounded corners=3pt, fill=blue!7, minimum width=5.0cm, minimum height=2.95cm] (blk) at (0,0) {};
+    \node[font=\footnotesize\bfseries] at (0,1.22) {Block};
+    \node[inner, text width=4.45cm, minimum width=4.6cm, minimum height=0.8cm] (hdr) at (0,0.5) {\textbf{Header}\\time, proof-of-work, link to previous block};
+    \node[inner, text width=2.05cm, minimum width=2.2cm, minimum height=1.15cm] (txs) at (-1.2,-0.7) {\textbf{Payments}\\public and private};
+    \node[inner, text width=2.05cm, minimum width=2.2cm, minimum height=1.15cm] (prf) at (1.2,-0.7) {\textbf{Proofs}\\private payments are valid};
+    \node[side] (prev) at (-3.7,0) {Previous block};
+    \node[side] (next) at (3.7,0) {Next block};
+    \draw[arr] (blk.west) -- (prev.east);
+    \draw[arr] (next.west) -- (blk.east);
   \end{tikzpicture}
-  \caption{A block. The header holds a hash of each part below it, so nobody can change a part later.}
+  \caption{A block and its place in the chain. The header fixes the payments, the proofs and the previous block, so nobody can change them later.}
   \label{fig:block}
 \end{figure}
 
@@ -432,7 +426,7 @@ A robber can force a person to open a wallet. The same 24 words with an extra pa
 The supply is capped at 27 million CYPHR. Every CYPHR is paid to the miner of a block. There is no premine, no developer reward and no token sale, and no company stands behind CypherCoin. The genesis block names a Bitcoin block mined at the launch time, so nobody can mine before the launch.
 
 % zcashspec: Sec. 7.8 (slow start).
-A block pays 3.21~CYPHR. This amount halves about every four years (Fig.~\ref{fig:supply}). In the first 30~days the reward rises slowly from zero, as in Zcash \cite{zcashspec}. The first miners therefore get no large gain while the difficulty is still low.
+A block pays 3.21~CYPHR. This amount halves every 4.2~million blocks, about four years (Fig.~\ref{fig:supply}). In the first 30~days the reward rises slowly from zero, as in Zcash \cite{zcashspec}. The first miners therefore get no large gain while the difficulty is still low.
 
 \begin{figure}[!t]
   \centering
