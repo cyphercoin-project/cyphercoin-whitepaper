@@ -85,20 +85,20 @@ CypherCoin solves both problems in one chain. It signs with a scheme built on la
   \centering
   \begin{tikzpicture}[
       stage/.style={box, minimum height=1.75cm, text width=2.15cm, minimum width=2.35cm}]
-    \foreach \i/\name/\txt in {
-    0/Wallet/{signs a public payment or proves a private one},
-    1/Network/{passes it on and hides where it started},
-    2/Merger/{joins many private proofs into one},
-    3/Miner/{puts payments in a block every 30 seconds},
-    4/Every node/{checks the block and adds it to the chain},
-    5/Receiver/{finds the payment and can spend it}}
-    \node[stage] (s\i) at (\i*3.08,0) {\textbf{\name}\\[2pt]{\scriptsize \txt}};
+    \foreach \i/\x/\name/\txt in {
+    0/0/Wallet/{signs a public payment or proves a private one},
+    1/2.9/Network/{passes it on and hides where it started},
+    2/6.8/Merger/{joins many private proofs into one},
+    3/9.7/Miner/{puts payments in a block every 30 seconds},
+    4/12.6/Every node/{checks the block and adds it to the chain},
+    5/15.5/Receiver/{finds the payment and can spend it}}
+    \node[stage] (s\i) at (\x,0) {\textbf{\name}\\[2pt]{\scriptsize \txt}};
     \draw[arr] (s0) -- (s1);
-    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s1) -- node[above, font=\scriptsize] {many private} node[below, font=\scriptsize] {payments} (s2);
     \draw[arr] (s2) -- (s3);
     \draw[arr] (s3) -- (s4);
     \draw[arr] (s4) -- (s5);
-    \draw[arr] (s1.north) -- ++(0,0.45) -| node[pos=0.25, above, font=\scriptsize] {public payments, and private payments that are not merged} (s3.north);
+    \draw[arr] (s1.north) -- ++(0,0.45) -| node[pos=0.25, above, font=\scriptsize] {public payments and single private payments} (s3.north);
   \end{tikzpicture}
   \caption{The path of a payment in CypherCoin.}
   \label{fig:overview}
