@@ -43,7 +43,7 @@
 \maketitle
 
 \begin{abstract}
-  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a standard built to resist quantum computers. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a proven security of at least 256 bits, or a level of 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. With CypherFold, mining computers merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR, with no premine and no token sale.
+  A powerful quantum computer could forge the signatures that protect most blockchains today and steal coins. CypherCoin is a proof-of-work blockchain for private payments, built to stay safe against such a computer. All its signatures use ML-DSA-87, a standard built to resist quantum computers. If one of its algorithms is broken, an upgrade can replace it without changing the transaction format. Each address also has a backup secret. With it, the owner can move to a new key even if an attacker learns to forge the old signatures. Users choose for each payment whether it is private. A private payment hides its sender, receiver and amount, and a zero-knowledge proof (STARK) shows that it is valid. The proof has a security level of 192 bits, or 128 bits against a quantum computer. ML-KEM-1024 encrypts each private payment for its receiver and protects every connection between nodes. Miners use RandomX proof-of-work, and the network aims at a new block every 30 seconds. A simple private payment costs the same as a public one, and miners can also receive their whole income in private. With CypherFold, computers in the network merge the proofs of many private payments into one proof and earn a share of the fees. A block can therefore hold many more private payments. The supply is capped at 27 million CYPHR, with no premine and no token sale.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -70,14 +70,14 @@
 % bip340: Motivation (ECDSA over secp256k1) and title (Schnorr for secp256k1).
 % shor: abstract, Sec. 6 (discrete logarithms in polynomial time).
 % prooszalka: abstract (Shor's algorithm for elliptic-curve groups).
-\IEEEPARstart{C}{oins} on a blockchain belong to whoever can sign for them. Most blockchains, Bitcoin among them, use elliptic-curve signatures for this \cite{bip340}. A powerful quantum computer could break them with Shor's algorithm \cite{shor,prooszalka}, and an attacker could take the coins of anyone whose public key is known. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
+\IEEEPARstart{C}{oins} on a blockchain belong to whoever can sign for them. Bitcoin \cite{bip340} and many other blockchains use elliptic-curve signatures for this. A powerful quantum computer could break them with Shor's algorithm \cite{shor,prooszalka}, and an attacker could take the coins of anyone whose public key is known. A chain can move to new signatures later, but the coins of an owner who does not move stay open to theft.
 
 % nakamoto2008: Sec. 10 (all transactions are announced in public).
-Privacy is the second problem. On most blockchains, anyone who knows your address can see what you own and every payment you have made \cite{nakamoto2008}. Nobody can delete this record later.
+Privacy is the second problem. Bitcoin announces every payment in public \cite{nakamoto2008}, and most blockchains do the same. Anyone who knows your address can see what you own and every payment you have made. Nobody can delete this record later.
 % zerotomonero: Sec. 1.3 (one-time addresses, ring signatures), Sec. 2.4
 % (curve Ed25519). zcashspec: Sec. 1.2 (shielded payments), Sec. 4.1.7
 % (ECDSA, Ed25519, RedJubjub, RedPallas).
-Monero and Zcash can hide payments, but their signatures also rest on elliptic curves \cite{zerotomonero,zcashspec}, so a quantum computer could forge them too.
+Monero and Zcash can hide payments, but today their signatures also rest on elliptic curves \cite{zerotomonero,zcashspec}, so a quantum computer could forge them too.
 
 CypherCoin solves both problems in one chain. It signs with a scheme built on lattices, grids of points in many dimensions, and not on elliptic curves. It hides payments with a scalable transparent argument of knowledge (STARK), a proof that rests on hash functions. The user chooses for each payment whether it is private. Figure~\ref{fig:overview} follows a payment from the sender to the receiver.
 
@@ -124,7 +124,7 @@ CypherCoin's signatures, encryption and proofs target 128-bit security against a
     Encryption              & ChaCha20-Poly1305 \cite{chacha20poly1305} & 128-bit, key search  \\
     \midrule
     Blocks and transactions & SHA3-384 \cite{fips202}                   & 128-bit, collision   \\
-    Addresses and keys      & BLAKE3 \cite{blake3}                      & 128-bit, preimage    \\
+    Public addresses, keys  & BLAKE3 \cite{blake3}                      & 128-bit, preimage    \\
     Hashes inside proofs    & Poseidon2-384 \cite{poseidon2}            & 128-bit, collision   \\
     Private proofs          & Plonky3 STARK \cite{plonky3}              & 128-bit, forgery     \\
     \bottomrule
@@ -143,7 +143,7 @@ A collision is a pair of inputs with the same hash. If two blocks could have the
 
 % blake3: Sec. 1 (256-bit default output). grover: abstract. poseidon2:
 % abstract (arithmetization-oriented hash function).
-Addresses and derived keys use BLAKE3 with 256 bits \cite{blake3}. To take the address of somebody else, an attacker must find another key with the same hash. Grover's quantum search needs about $2^{128}$ steps for this \cite{grover}. Inside its proofs, CypherCoin uses Poseidon2, a hash that is fast to prove \cite{poseidon2}. Its output has 384 bits too.
+Public addresses and their keys use BLAKE3 with 256 bits \cite{blake3}. To take the address of somebody else, an attacker must find another key with the same hash. If BLAKE3 acts as an ideal hash, Grover's quantum search needs about $2^{128}$ steps for this \cite{grover}. Inside its proofs, CypherCoin uses Poseidon2, a hash that is fast to prove \cite{poseidon2}. Its output has 384 bits too.
 
 \subsection{Addresses and Backup Keys}
 
@@ -159,7 +159,7 @@ If the signature scheme ever breaks, an attacker could sign for any owner whose 
 
 % rfc7696: Sec. 1 ("it is certain that they will get better"), Sec. 2.4
 % (downgrade attack). nistir8547: Sec. 4.1.1, Table 2.
-Attacks on cryptographic algorithms get better over time \cite{rfc7696}. After 2035, NIST will disallow every signature algorithm that a quantum computer can break \cite{nistir8547}. A blockchain must therefore be able to change its algorithms, although old blocks must still verify.
+Attacks on cryptographic algorithms get better over time \cite{rfc7696}. After 2035, the standards of NIST will disallow every signature algorithm that a quantum computer can break \cite{nistir8547}. A blockchain must therefore be able to change its algorithms, although old blocks must still verify.
 
 Each address, proof and encrypted note in CypherCoin carries the number of its algorithm. The number tells a node which code checks the data. A signature, a proof or the proof-of-work covers it, so nobody can change the number to make a node use a weaker algorithm. When an attack weakens an algorithm, an upgrade allows a stronger one under a new number. The transaction format stays the same.
 
@@ -198,7 +198,7 @@ The sender cannot choose the random number freely. It comes from a seed and from
 \subsection{Encrypted Notes}
 
 % fips203: Table 3, Sec. 8 (category 5). chacha20poly1305: crate docs (AEAD).
-Only the receiver may learn the amount and the seed of a new note. The sender encrypts them with a fresh key. ML-KEM-1024 \cite{fips203} carries this key to the receiver, and ChaCha20-Poly1305 \cite{chacha20poly1305} encrypts the note. A memo field of 128 bytes travels with it. Every payment to one receiver has the same length on the chain, so its size says nothing about the amount or the memo. A wallet finds its payments by trying to open every encrypted note.
+Only the receiver may learn the amount and the seed of a new note. The sender encrypts them with a fresh key. ML-KEM-1024 \cite{fips203} carries this key to the receiver, and ChaCha20-Poly1305 \cite{chacha20poly1305} encrypts the note. A memo field of 128 bytes travels with it. The encrypted notes of every payment to one receiver have the same length, so their size says nothing about the amount or the memo. A wallet finds its payments by trying to open every encrypted note.
 
 \subsection{The Proof}
 
@@ -240,15 +240,15 @@ Figure~\ref{fig:shielded} shows what stays private and what becomes public. The 
 
 Some other proof systems need a trusted setup, a ceremony that creates a secret. Whoever keeps a copy of that secret can forge proofs and create coins that nobody sees. A STARK has no such secret.
 
-CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. Their proven security is at least 256 bits, by a bound that rests on no conjecture \cite{plonky3,atapoor2024}. The bound treats Poseidon2 as an ideal hash. Grover's search can halve this number, which gives a security level of 128 bits against a quantum computer. A proof is about 0.7~MB, and an ordinary computer can make it.
+CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. The formula for their security is proven and rests on no conjecture \cite{plonky3,atapoor2024}. With the settings of CypherCoin, it gives 192 bits against an ordinary computer (calculated). Against a quantum computer, the level is 128 bits, estimated from the best known general attacks \cite{bht,grover}. Both numbers treat Poseidon2 as an ideal hash. A proof is about 0.7~MB, and an ordinary computer can make it.
 
 \subsection{What Others Can See}
 
-A private payment shows its block and its fee. It does not show the sender, the receiver or the amount. A user can give each person a different private address, and nobody can see from the addresses that they belong together. When an owner moves funds between a public and a private address, the chain shows the public address and the amount of that step. A private batch pays up to 63 receivers with one proof and shows only the size of the batch, 16, 32 or 64 notes.
+A private payment shows its fee, the number of its new notes, when it was made and when it expires. It does not show the sender, the receiver or the amount. A user can give each person a different private address, and nobody can see from the addresses that they belong together. When an owner moves funds between a public and a private address, the chain shows the public address and the amount of that step. A private batch pays up to 63 receivers with one proof and shows only the size of the batch, 16, 32 or 64 notes.
 
 % zip316: Deriving Internal Keys (a holder of the external IVK cannot derive
 % the internal IVK).
-Owners decide who else may look. A viewing key opens the payments that one address received, but it cannot spend them \cite{zip316}. An accountant can use it, for example. A payment proof shows one single payment to one person and reveals no other.
+Owners decide who else may look. A viewing key, as in Zcash \cite{zip316}, opens the payments that one address received, but it cannot spend them. An accountant can use it, for example. A payment proof shows one single payment and reveals no other, but anyone who has a copy can show it to others.
 
 \subsection{An Example}
 \label{sec:example}
@@ -265,11 +265,11 @@ The nodes know that the payment is valid, but not who paid, who received or how 
 \section{CypherFold}
 \label{sec:merge}
 
-One private payment with its own proof takes about 0.7~MB, so a block has room for only seven of them. CypherFold solves this. It merges the proofs of many private payments into one proof that all of them are valid. The block carries this one proof, and the payments leave their own proofs out. Each payment then takes about 3.2~KB, less than a public one. A limit on new notes per block keeps the work of nodes and wallets small, and an upgrade can raise it.
+One private payment with its own proof takes about 0.7~MB, so a block has room for only seven of them. CypherFold solves this. It merges the proofs of many private payments into one proof that all of them are valid. The block carries this one proof, and the payments leave their own proofs out. Each payment then adds only about 3.2~KB, and all of them share the one proof. A limit on new notes per block keeps the work of nodes and wallets small, and an upgrade can raise it.
 
 \subsection{How Merging Works}
 
-A merger is a mining computer that also merges proofs. It takes eight waiting payments and makes one group proof. Mergers then join the proofs two by two until one is left (Fig.~\ref{fig:merge}). Each new proof checks the proofs under it. A merged proof has the same proven security as the proof of a wallet. Its size is about 3.4~MB for any number of payments.
+A merger is a computer that merges proofs, and a miner can do this too. It takes eight waiting payments and makes one group proof. Mergers then join the proofs two by two until one is left (Fig.~\ref{fig:merge}). Each new proof checks the proofs under it. A merged proof is built for the same security level as the proof of a wallet. Its size is about 3.4~MB for any number of payments.
 
 \begin{figure}[!h]
   \centering
@@ -296,7 +296,7 @@ A merger is a mining computer that also merges proofs. It takes eight waiting pa
   \label{fig:merge}
 \end{figure}
 
-Mergers share the work without a leader. Each merger tells the others which payments it will merge, so two computers do not do the same work. If a merger stops or is too slow, another one takes over its payments.
+Mergers share the work without a leader. Each merger tells some of its peers which payments it will merge, so two computers seldom do the same work. If a merger stops or is too slow, another one takes over its payments.
 
 A miner never has to wait for a merger. If no merged proof is ready, private payments go into the block with their own proofs. Sometimes a payment becomes invalid after the merge, for example because its note was already spent. The block then marks this payment as void, and all other payments in the merged proof stay valid.
 
@@ -304,7 +304,7 @@ Every node checks the merged proof with a merge key. This key is part of the sof
 
 \subsection{Pay for Merging}
 
-Mergers share 25\% of the fees of the merged payments, and the miner of the block receives 75\%. Each merger gets a part that depends on how many payments its proofs cover. Each proof names the account that gets its pay, so nobody can steal it. A merger collects its pay for 240 blocks and then receives it as one private note. The chain shows what the account earned, but not who owns it. A node merges only over Tor, to hide its network address from its peers.
+Mergers share 25\% of the fees of the merged payments, and the miner of the block receives 75\%. Each full proof earns the same part, and a proof with void payments can earn less. Each proof names the account that gets its pay, so nobody can steal it. A merger collects its pay for 240 blocks and then receives it as one private note, which it can spend after 240 more blocks. The chain shows what the account earned, but not who owns it. A node merges only over Tor, to hide its network address from its peers.
 
 \section{Mining and Blocks}
 \label{sec:consensus}
@@ -364,7 +364,7 @@ The proofs stand beside the transactions, in a part of their own (Fig.~\ref{fig:
 \subsection{Confirmations}
 
 % nakamoto2008: Sec. 11 (table "P < 0.001"). The 102 is MAX_REORG_DEPTH + 2.
-A receiver waits for confirmations, the blocks on top of the block with the payment. Each new block makes a double spend harder. Against an attacker with 10\% of the mining power, 5 blocks or 2.5~minutes bring the chance below 0.1\% \cite{nakamoto2008}. Against 30\%, it takes 24 blocks or 12~minutes. A running node never replaces more than 100 blocks, so a payment is final after 102 confirmations, about 51~minutes. A miner with more than half of the mining power can still replace newer blocks, as in every proof-of-work chain.
+A receiver waits for confirmations, the blocks on top of the block with the payment. Each new block makes a double spend harder. Against an attacker with 10\% of the mining power, 5 blocks or 2.5~minutes bring the chance below 0.1\% \cite{nakamoto2008}. Against 30\%, it takes 24 blocks or 12~minutes. A running node never replaces more than 100 blocks, so a payment is final after 101 more blocks, about 51~minutes. A miner with more than half of the mining power can still replace newer blocks, as in every proof-of-work chain.
 
 \subsection{Upgrades}
 
@@ -382,7 +382,7 @@ Nodes encrypt every connection. They agree on a new key with ML-KEM-1024 for eac
 % dandelionpp: Sec. 4. tor: abstract and Sec. 5.
 The network hides where a payment starts. A node first passes its own payment to one other node, and that node passes it on \cite{dandelionpp}. It also sends empty messages of the same size at random times, so an observer does not see which message is a payment. For more protection, the node can run over Tor, a network that hides its address \cite{tor}.
 
-An ordinary computer can run a node. The user sets a limit for the disk space, and the node deletes old blocks when it reaches the limit. It still checks every new block. Each node keeps a different part of the old blocks, so together the nodes can keep the full history \cite{moneropruning}.
+An ordinary computer can run a node. The user sets a limit for the disk space, and the node deletes old blocks when it reaches the limit. It still checks every new block. Each node keeps a different part of the old blocks, so together the nodes can keep the full history. Monero uses a similar idea \cite{moneropruning}.
 
 \section{Supply and Fees}
 \label{sec:tokenomics}
@@ -417,14 +417,14 @@ A block pays 3.21~CYPHR. This amount halves every 4.2~million blocks, about four
   \label{fig:supply}
 \end{figure}
 
-Everybody can check the supply, although private payments hide their amounts. The chain counts how much CYPHR moves into and out of the private part. Each node adds the public balances to the amount in the private part. The sum must equal all block rewards paid so far, or the node refuses the block. Even if the private part had a fault, no more CYPHR could leave it than went in.
+Everybody can check the supply, although private payments hide their amounts. The chain counts how much CYPHR moves into and out of the private part. Each node adds the public balances to the amount in the private part. The sum must equal all block rewards paid so far, or the node refuses the block. Even if the private part had a fault, no more CYPHR could leave it than went in. This protects the supply, but a thief who finds such a fault could still take the coins of others in the private part.
 
 Miners receive their reward as a private note, unless they choose a public address. The block then shows the amount of the reward, but not who received it. A miner can spend the reward after 240 blocks, about two hours.
 
 \subsection{Fees}
 
 % roughgarden: Sec. 2.3.2, Eq. (2) (base fee of EIP-1559).
-A payment pays for its work and for the data that nodes must keep, not for its amount. The unit is the action. A simple payment counts as two actions, and larger transactions count more (Table~\ref{tab:actions}). A private payment costs the same as a public one, so nobody pays more for privacy.
+A payment pays for its work and for the data that nodes must keep, not for its amount. The unit is the action. A simple payment counts as two actions, and larger transactions count more (Table~\ref{tab:actions}). A simple private payment costs the same as a public one. A batch costs less than single payments, but a private batch costs more than a public one, because each receiver needs an encrypted note.
 
 \begin{table}[!h]
   \caption{Lowest Fee of Each Transaction}
@@ -456,16 +456,15 @@ The price of an action follows the demand, by a variant of the rule of Ethereum 
     1 - \dfrac{0.9 - w}{7.2} & \text{if } w \le 0.9.
   \end{cases}
 \end{equation}
-A full block raises the price by 12.5\%, and an empty block lowers it by 12.5\%. No fee falls below the lowest fee in the table. A payment stays valid if it pays the price of any of the last four blocks, so a sudden rise does not stop it.
+A full block raises the price by 12.5\%, and an empty block lowers it by 12.5\%. No fee falls below the lowest fee in the table. A payment stays valid if it pays the price of any of the last four blocks, or of the last eight if it is merged. A sudden rise therefore does not stop it.
 
 % nakamoto2008: Sec. 6 (the incentive can transition to transaction fees).
 All fees go to miners and mergers, and nothing is burned. When the reward becomes small, the fees pay for the security of the chain \cite{nakamoto2008}. After 16 years, a block still pays more than 0.2~CYPHR, so the fees have a long time to grow.
 
-\vfill\newpage % keeps the conclusion in one column
 \section{Conclusion}
 \label{sec:conclusion}
 
-Most blockchains show every payment to everyone, and a powerful quantum computer could steal their coins. CypherCoin solves both problems in one chain. A private payment hides the sender, the receiver and the amount, and it costs the same as a public one. CypherFold merges many of these payments into one proof, so a block can hold many more of them. The signatures, the encryption and the proofs are built to resist a quantum computer, and if one of them breaks, an upgrade can replace it. With a fixed supply of 27 million CYPHR, no premine and mining on ordinary computers, the money belongs to the people who use it.
+Most blockchains show every payment to everyone, and a powerful quantum computer could steal their coins. CypherCoin solves both problems in one chain. A private payment hides the sender, the receiver and the amount, and a simple one costs the same as a public one. CypherFold merges many of these payments into one proof, so a block can hold many more of them. The signatures, the encryption and the proofs are built to resist a quantum computer, and if one of them breaks, an upgrade can replace it. With a fixed supply of 27 million CYPHR, no premine and mining on ordinary computers, the money belongs to the people who use it.
 
 \bibliographystyle{IEEEtran}
 % Fewer lines come first, so a link may break, but only after a slash or a
