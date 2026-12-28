@@ -296,9 +296,11 @@ A merger is a mining computer that also merges proofs. It takes eight waiting pa
   \label{fig:merge}
 \end{figure}
 
-No leader assigns the work. A merger announces its next job, and other mergers then choose another one. If it does not finish within a short time, the job is free again. No block waits for a merge. If one payment in the merged proof becomes invalid before the block is found, it is marked as void, and the others stay valid.
+Mergers share the work without a leader. Each merger tells the others which payments it will merge, so two computers do not do the same work. If a merger stops or is too slow, another one takes over its payments.
 
-A merge key tells a node how to check a merged proof. The keys of a network are fixed in a release, before merging starts. This happens first on the testnet.
+A miner never has to wait for a merger. If no merged proof is ready, private payments go into the block with their own proofs. Sometimes a payment becomes invalid after the merge, for example because its note was already spent. The block then marks this payment as void, and all other payments in the merged proof stay valid.
+
+Every node checks the merged proof with a merge key. This key is part of the software, so nobody can replace it with a false one.
 
 \subsection{Pay for Merging}
 
