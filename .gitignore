@@ -13,6 +13,7 @@
 *.out
 *.run.xml
 *.synctex.gz
+*.synctex(busy)
 *.toc
 .DS_Store
 
@@ -24,5 +25,6 @@ build/
 # (as in the core repository).
 .claude/
 
-# Private launch plan, kept locally (as in the core repository).
+# Private launch plans, kept locally (as in the core repository).
 todo.md
+todoWhipaper.md
