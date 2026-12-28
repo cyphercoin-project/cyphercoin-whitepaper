@@ -122,7 +122,7 @@ CypherCoin solves both problems in one chain. It signs with a scheme built on la
 \section{Cryptographic Foundation}
 \label{sec:crypto}
 
-No part of the protocol uses elliptic curves. Signatures, encryption and proofs target 128-bit security against a quantum computer. Table~\ref{tab:primitives} lists the algorithms that protect CypherCoin and the level that each one targets. Category~5 is the highest security category of the National Institute of Standards and Technology (NIST).
+CypherCoin's signatures, encryption and proofs target 128-bit security against a quantum computer. Table~\ref{tab:primitives} lists the algorithms that protect CypherCoin and the level that each one targets. Category~5 is the highest security category of the National Institute of Standards and Technology (NIST).
 
 \begin{table}[!b]
   \caption{Algorithms and Their Security Against a Quantum Computer}
@@ -158,7 +158,7 @@ Information Processing Standard (FIPS) 204 \cite{fips204}. Every signed transact
 set for security category~5. Its security rests on two problems over lattices, Module Learning With Errors and a variant of Module Short Integer Solution \cite{fips204}. A public key is 2,592 bytes long and a signature 4,627 bytes.
 
 % bip39: Sec. "Generating the mnemonic" table (256 bits, 24 words).
-A wallet derives every key from 24 words, the mnemonic of Bitcoin Improvement Proposal (BIP) 39 \cite{bip39}. The words alone seed a generator of random numbers based on BLAKE3. An owner who enters the same words on another computer therefore gets the same keys.
+A wallet derives every key from 24 words, the mnemonic, in the common BIP~39 format \cite{bip39}. The words alone seed a generator of random numbers based on BLAKE3. An owner who enters the same words on another computer therefore gets the same keys.
 
 The wallet encrypts its file with ChaCha20-Poly1305. The key comes from the user's password through Argon2id \cite{rfc9106}, a function that needs so much memory that guessing many passwords is slow.
 
