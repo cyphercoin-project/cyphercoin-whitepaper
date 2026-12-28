@@ -244,7 +244,7 @@ CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides a
 
 \subsection{What Others Can See}
 
-A private payment shows its block and its fee. It does not show the sender, the receiver or the amount. When an owner moves funds between a public and a private address, the chain shows the public address and the amount of that step. A private batch pays up to 63 receivers with one proof and shows only the size of the batch, 16, 32 or 64 notes.
+A private payment shows its block and its fee. It does not show the sender, the receiver or the amount. A user can give each person a different private address, and nobody can see from the addresses that they belong together. When an owner moves funds between a public and a private address, the chain shows the public address and the amount of that step. A private batch pays up to 63 receivers with one proof and shows only the size of the batch, 16, 32 or 64 notes.
 
 % zip316: Deriving Internal Keys (a holder of the external IVK cannot derive
 % the internal IVK).
@@ -383,16 +383,6 @@ Nodes encrypt every connection. They agree on a new key with ML-KEM-1024 for eac
 The network hides where a payment starts. A node first passes its own payment to one other node, and that node passes it on \cite{dandelionpp}. It also sends empty messages of the same size at random times, so an observer does not see which message is a payment. For more protection, the node can run over Tor, a network that hides its address \cite{tor}.
 
 An ordinary computer can run a node. The user sets a limit for the disk space, and the node deletes old blocks when it reaches the limit. It still checks every new block. Each node keeps a different part of the old blocks, so together the nodes can keep the full history \cite{moneropruning}.
-
-\section{Wallet}
-\label{sec:wallet}
-
-The desktop application is a wallet, a full node and a miner in one program. It checks the chain itself, so its user does not have to trust the server of a company.
-
-% zip32: internal addresses for change.
-One set of 24 words restores all public and private addresses. A user can give each person a different private address, and nobody can see that they belong together. Change goes to an internal address that the wallet never gives out, as in Zcash \cite{zip32}.
-
-A robber can force a person to open a wallet. The same 24 words with an extra passphrase therefore open a second wallet with its own addresses. The wallet file always has two places of the same size, and each place has its own password. The program never shows that a second wallet exists. The owner can open one wallet under force and keep the larger part of the funds in the other.
 
 \section{Supply and Fees}
 \label{sec:tokenomics}
