@@ -190,7 +190,7 @@ To spend a note, the owner reveals its nullifier
 Here $\mathsf{nk}$ is the secret key of the owner and $\mathsf{cm}$ the commitment of the note. $H$ is Poseidon2 with a tag for this use and this network. Each node keeps every nullifier that it has seen. If somebody spends the same note again, the same nullifier appears again, and nodes refuse the payment. Without $\mathsf{nk}$, nobody can tell which note a nullifier belongs to.
 
 % zcashspec: Sec. 8.4 (Faerie Gold attack).
-The sender cannot choose the random number freely. It comes from a seed and from data that only this payment has, and the wallet of the receiver computes it again. A dishonest sender can therefore not make two notes of which only one can be spent, a known attack \cite{zcashspec}.
+The sender cannot choose the random number freely. It comes from a seed and from data that only this payment has, and the wallet of the receiver computes it again. A dishonest sender can therefore not make two notes of which only one can be spent \cite{zcashspec}.
 
 \subsection{Encrypted Notes}
 
