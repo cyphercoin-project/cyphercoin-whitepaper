@@ -128,8 +128,8 @@
   author       = {Jack O'Connor and Jean-Philippe Aumasson and Samuel Neves
                   and Zooko Wilcox-O'Hearn},
   title        = {{BLAKE3}: One Function, Fast Everywhere},
-  year         = {2020},
-  howpublished = {Specification},
+  year         = {2021},
+  howpublished = {Specification, version 20211102173700},
   url          = {https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf},
   note         = {{Accessed}: Dec. 18, 2026}
 }
@@ -156,6 +156,7 @@
   author       = {Lorenzo Grassi and Dmitry Khovratovich and Markus Schofnegger},
   title        = {{Poseidon2}: A Faster Version of the {Poseidon} Hash Function},
   booktitle    = {Progress in Cryptology -- AFRICACRYPT 2023},
+  series       = {Lecture Notes in Computer Science},
   pages        = {177--203},
   publisher    = {Springer},
   year         = {2023},
@@ -182,15 +183,42 @@
 % regimes), read in the KU Leuven preprint of 3 Oct. 2024. Authors: KU
 % Leuven, 3MI Labs, Polygon Labs.
 @article{atapoor2024,
-  author       = {Shahla Atapoor and Cyprien Delpech de Saint Guilhem and Al Kindi},
+  author       = {Shahla Atapoor and {de Saint Guilhem}, Cyprien and Al Kindi},
   title        = {{STARK}-Based Signatures from the {RPO} Permutation},
   journal      = {IACR Communications in Cryptology},
   volume       = {3},
   number       = {2},
   year         = {2026},
   doi          = {10.62056/absgbn-3y},
-  url          = {https://eprint.iacr.org/2024/1553},
-  note         = {Cryptology ePrint Archive, Paper 2024/1553}
+  url          = {https://doi.org/10.62056/absgbn-3y},
+  note         = {{Cryptology} ePrint Archive, Paper 2024/1553}
+}
+
+% The proven security report of p3-uni-stark 0.9.0-rc.2 (src/security.rs)
+% takes its Johnson bound from Theorem 5.12 of this paper.
+@misc{dao2026,
+  author       = {Quang Dao and Scott Duke Kominers and Justin Thaler},
+  title        = {{Reed--Solomon} Codes Beyond {Johnson}: Efficient Decoding and
+                  Smaller Cryptographic Proofs},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/2056},
+  year         = {2026},
+  url          = {https://eprint.iacr.org/2026/2056},
+  note         = {{Accessed}: Dec. 29, 2026}
+}
+
+% Exact chance of a double spend, which corrects Sec. 11 of nakamoto2008.
+% 10%: 0.178% at 5 blocks, 0.059% at 6. 30%: 0.106% at 31, 0.088% at 32.
+@article{grunspan2018,
+  author       = {Cyril Grunspan and Ricardo P{\'e}rez-Marco},
+  title        = {Double Spend Races},
+  journal      = {International Journal of Theoretical and Applied Finance},
+  volume       = {21},
+  number       = {8},
+  pages        = {1850053},
+  month        = dec,
+  year         = {2018},
+  url          = {https://arxiv.org/abs/1702.02867},
+  doi          = {10.1142/S021902491850053X}
 }
 
 % Title (round-by-round soundness of FRI). Authors: Nethermind Research,
@@ -493,6 +521,8 @@
   author       = {Roger Dingledine and Nick Mathewson and Paul Syverson},
   title        = {Tor: The Second-Generation Onion Router},
   booktitle    = {13th USENIX Security Symposium},
+  pages        = {303--320},
+  month        = aug,
   year         = {2004},
   url          = {https://www.usenix.org/conference/13th-usenix-security-symposium/tor-second-generation-onion-router},
   note         = {{Accessed}: Dec. 18, 2026}
