@@ -175,9 +175,6 @@ CypherCoin keeps one balance for each public address. Every block header holds a
 
 The first payment from an address carries its public key, and every node stores the key. Later payments leave it out and are shorter. A batch pays up to 250 receivers with one signature. In the block, each receiver then takes only 46 bytes.
 
-% bolt2: update_add_htlc (sha256:payment_hash).
-A hash lock holds CYPHR until the receiver reveals a secret, and after a timeout the sender takes it back. With it, people can swap CYPHR for bitcoin over Lightning \cite{bolt2} without a middleman.
-
 \section{Private Payments}
 \label{sec:privacy}
 
