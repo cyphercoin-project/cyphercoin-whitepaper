@@ -445,7 +445,7 @@ A payment pays for its work and for the data that nodes must keep, not for its a
   \end{tabular}
 \end{table}
 
-The price of an action follows the demand, by a variant of the rule of Ethereum \cite{roughgarden}. Let $P$ be the price in the last block and $w$ the part of that block that was used, from 0 to 1. The next price $P'$ aims at blocks that are 90\% full.
+The price of an action follows the demand, by a variant of the rule in~\cite{roughgarden}. Let $P$ be the price in the last block and $w$ the part of that block that was used, from 0 to 1. The next price $P'$ aims at blocks that are 90\% full.
 \begin{equation}
   P' = P \times
   \begin{cases}
@@ -456,7 +456,7 @@ The price of an action follows the demand, by a variant of the rule of Ethereum 
 A full block raises the price by 12.5\%, and an empty block lowers it by 12.5\%. No fee falls below the lowest fee in the table. A payment stays valid if it pays the price of any of the last four blocks, or of the last eight if it is merged. A sudden rise therefore does not stop it.
 
 % nakamoto2008: Sec. 6 (the incentive can transition to transaction fees).
-All fees go to miners and mergers, and nothing is burned. When the reward becomes small, the fees pay for the security of the chain \cite{nakamoto2008}. After 16 years, a block still pays more than 0.2~CYPHR, so the fees have a long time to grow.
+No fee is burned. When the reward becomes small, the fees pay for the security of the chain \cite{nakamoto2008}. After 16 years, a block still pays more than 0.2~CYPHR, so the fees have a long time to grow.
 
 \section{Conclusion}
 \label{sec:conclusion}
