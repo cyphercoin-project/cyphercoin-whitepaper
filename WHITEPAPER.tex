@@ -235,7 +235,7 @@ Figure~\ref{fig:shielded} shows what stays private and what becomes public. The 
   \label{fig:shielded}
 \end{figure}
 
-CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. They need no trusted setup, so nobody holds a secret that could forge them. The formula for their security is proven and rests on no conjecture \cite{plonky3,atapoor2024}. With the settings of CypherCoin, the level against a quantum computer is 128~bits. This number is estimated from the best known general attacks \cite{bht,grover} and treats Poseidon2 as an ideal hash. A proof is about 0.7~MB, and an ordinary computer can make it.
+CypherCoin builds its proofs with Plonky3 \cite{plonky3}, in a mode that hides all private data. They need no trusted setup, so nobody holds a secret that could forge them. The formula for their security is proven and rests on no conjecture \cite{plonky3,atapoor2024}. With the settings of CypherCoin, the level against a quantum computer is 128~bits. This number is estimated from the best known general attacks \cite{bht,grover} and treats Poseidon2 as an ideal hash. An ordinary computer can make such a proof.
 
 \subsection{What Others Can See}
 
