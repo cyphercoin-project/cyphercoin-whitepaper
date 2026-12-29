@@ -264,7 +264,7 @@ One private payment with its own proof takes about 0.7~MB, so a block has room f
 
 \subsection{How Merging Works}
 
-A merger is a computer that merges proofs, and a miner can do this too. It takes eight waiting payments and makes one group proof. Mergers then join the proofs two by two until one is left (Fig.~\ref{fig:merge}). Each new proof checks the proofs under it. A merged proof is built for the same security level as the proof of a wallet. Its size is about 3.4~MB for any number of payments.
+A merger is a computer that merges proofs. Miners can merge while they mine, and any other node can merge too. A merger takes eight waiting payments and makes one group proof. Mergers then join the proofs two by two until one is left (Fig.~\ref{fig:merge}). Each new proof checks the proofs under it. A merged proof is built for the same security level as the proof of a wallet. Its size is about 3.4~MB for any number of payments.
 
 \begin{figure}[!h]
   \centering
