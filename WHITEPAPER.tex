@@ -164,7 +164,7 @@ Attacks on cryptographic algorithms get better over time \cite{rfc7696}. After 2
 Each address, proof and encrypted note in CypherCoin carries the number of its algorithm. The number tells a node which code checks the data. A signature, a proof or the proof-of-work covers it, so nobody can change the number to make a node use a weaker algorithm. When an attack weakens an algorithm, an upgrade allows a stronger one under a new number. The transaction format stays the same.
 
 % fips205: Sec. 11 Table 2 (SLH-DSA-SHAKE-256s), Sec. 1 (hash-based).
-The node already contains a second signature scheme, SLH-DSA, that rests on hash functions alone \cite{fips205}. It is off today, because its signatures are over six times as long and would fill the blocks. If somebody breaks the lattice problems behind ML-DSA-87, one upgrade can turn it on.
+The node already contains a second signature scheme, SLH-DSA, that rests on hash functions alone \cite{fips205}. It is off today, because its long signatures would fill the blocks. If somebody breaks the lattice problems behind ML-DSA-87, one upgrade can turn it on.
 
 Private coins have a backup too. Each private payment also stores a SHA3-384 hash of its notes. If Poseidon2 breaks, an upgrade freezes the notes, and owners claim them with this hash. If ML-KEM-1024 breaks, an attacker could read old private payments, but could not spend the coins.
 
