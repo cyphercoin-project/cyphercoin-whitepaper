@@ -359,7 +359,7 @@ The proofs stand beside the transactions, in a part of their own (Fig.~\ref{fig:
 \subsection{Confirmations}
 
 % nakamoto2008: Sec. 11 (table "P < 0.001"). The 102 is MAX_REORG_DEPTH + 2.
-A receiver waits for confirmations, the blocks on top of the block with the payment. Each new block makes a double spend harder. Against an attacker with 10\% of the mining power, 5 blocks or 2.5~minutes bring the chance below 0.1\% \cite{nakamoto2008}. Against 30\%, it takes 24 blocks or 12~minutes. A running node never replaces more than 100 blocks, so a payment is final after 101 more blocks, about 51~minutes. A miner with more than half of the mining power can still replace newer blocks, as in every proof-of-work chain.
+A receiver waits for confirmations, the blocks on top of the block with the payment. Each new block makes a double spend harder. Against an attacker with 10\% of the mining power, 5 blocks or 2.5~minutes bring the chance below 0.1\% \cite{nakamoto2008}. Against 30\%, it takes 24 blocks or 12~minutes. A running node never replaces more than 100 blocks, so a payment is final after 101 more blocks, about 51~minutes. As in every proof-of-work chain, these numbers hold while honest miners have most of the mining power.
 
 \subsection{Upgrades}
 
