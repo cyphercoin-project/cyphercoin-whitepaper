@@ -143,7 +143,7 @@ A collision is a pair of inputs with the same hash. If two blocks could have the
 
 % blake3: Sec. 1 (256-bit default output). grover: abstract. poseidon2:
 % abstract (arithmetization-oriented hash function).
-Public addresses and their keys use BLAKE3 with 256 bits \cite{blake3}. To take the address of somebody else, an attacker must find another key with the same hash. If BLAKE3 acts as an ideal hash, Grover's quantum search needs about $2^{128}$ steps for this \cite{grover}. Inside its proofs, CypherCoin uses Poseidon2, a hash that is fast to prove \cite{poseidon2}. Its output has 384 bits too.
+Public addresses and their keys use BLAKE3 with an output of 256 bits \cite{blake3}. To take the address of somebody else, an attacker must find another key with the same hash. If BLAKE3 acts as an ideal hash, Grover's quantum search needs about $2^{128}$ steps for this \cite{grover}. Inside its proofs, CypherCoin uses Poseidon2, a hash that is fast to prove \cite{poseidon2}. Its output has 384 bits, so a collision also takes about $2^{128}$ steps.
 
 \subsection{Addresses and Backup Keys}
 
