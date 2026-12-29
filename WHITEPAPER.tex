@@ -195,7 +195,7 @@ The sender cannot choose the random number freely. It comes from a seed and from
 \subsection{Encrypted Notes}
 
 % fips203: Table 3, Sec. 8 (category 5). chacha20poly1305: crate docs (AEAD).
-Only the receiver may learn the amount and the seed of a new note. The sender encrypts them with a fresh key. ML-KEM-1024 \cite{fips203} carries this key to the receiver, and ChaCha20-Poly1305 \cite{chacha20poly1305} encrypts the note. A memo field of 128 bytes travels with it. The encrypted notes of every payment to one receiver have the same length, so their size says nothing about the amount or the memo. A wallet finds its payments by trying to open every encrypted note.
+Only the receiver may learn the amount and the seed of a new note. The sender encrypts them with a fresh key. ML-KEM-1024 \cite{fips203} carries this key to the receiver, and ChaCha20-Poly1305 \cite{chacha20poly1305} encrypts the note. The sender can add a memo, a private message of up to 128 bytes. The encrypted notes of every payment to one receiver have the same length, so their size says nothing about the amount or the memo. A wallet finds its payments by trying to open every encrypted note.
 
 \subsection{The Proof}
 
