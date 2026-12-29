@@ -391,24 +391,26 @@ A block pays 3.21~CYPHR. This amount halves every 4.2~million blocks, about four
 \begin{figure}[!h]
   \centering
   \begin{tikzpicture}
-    \begin{axis}[width=0.96\columnwidth, height=4.4cm, xmin=0, xmax=40, ymin=0,
-        ymax=30, xtick={0,4,...,40}, ytick={0,9,18,27},
+    \begin{axis}[width=0.96\columnwidth, height=4.4cm, xmin=0, xmax=132, ymin=0,
+        ymax=32, xtick={0,16,...,128}, ytick={0,9,18,27},
         xlabel={Years after launch}, ylabel={Supply (million CYPHR)},
         tick label style={font=\scriptsize}, label style={font=\scriptsize},
-        grid=major, grid style={gray!20}]
+        grid=major, grid style={gray!20}, xtick pos=bottom, ytick pos=left]
       % Exact sums of the subsidy rule at 2,880 blocks a day.
-      \addplot[thick, blue!60!black] coordinates {(0,0.000) (0.25,0.706)
-          (0.5,1.552) (1,3.242) (2,6.623) (3,10.005) (4,13.386) (5,15.134)
-          (6,16.824) (8,20.205) (10,21.918) (12,23.609) (14,24.462) (16,25.307)
-          (20,26.155) (24,26.578) (28,26.789) (32,26.895) (36,26.947)
-          (40,26.974)};
-      \addplot[densely dashed, gray] coordinates {(0,27) (40,27)};
-      \node[font=\scriptsize, anchor=north east] at (axis cs:40,26.6) {cap of 27 million};
+      \addplot[thick, blue!60!black] coordinates {(0,0.000) (0.25,0.706) (0.5,1.552) (1,3.242)
+          (4.03,13.500) (8.03,20.250) (12.02,23.625) (16.01,25.312)
+          (20.00,26.156) (24.00,26.578) (27.99,26.789) (31.98,26.895)
+          (35.98,26.947) (39.97,26.974) (43.96,26.987) (64,27.000)
+          (127.8,27.000)};
+      \addplot[only marks, mark=*, mark size=1.4pt, blue!60!black] coordinates {(127.8,27)};
+      \addplot[densely dashed, gray] coordinates {(0,27) (132,27)};
+      \node[font=\scriptsize, anchor=south west, fill=white, inner sep=1pt] at (axis cs:33,27.8) {cap of 27 million};
+      \node[font=\scriptsize, anchor=north east] at (axis cs:130,26) {last reward};
     \end{axis}
   \end{tikzpicture}
-  \caption{Supply over the first 40 years, summed exactly from the subsidy
-    rule. About half of all CYPHR is issued in the first four years, and half
-    of the rest in each later halving period.}
+  \caption{Supply from the launch to the last reward after about 128 years,
+    summed exactly from the subsidy rule. About half of all CYPHR is issued in
+    the first four years, and half of the rest in each later halving period.}
   \label{fig:supply}
 \end{figure}
 
